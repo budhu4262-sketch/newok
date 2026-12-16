@@ -1,0 +1,74 @@
+<resources>
+    <string name="app_name">BM</string>
+    <string name="app_version_tag">v2.5</string>
+    <string name="accessibility_service_label">BM WhatsApp Auto-Send</string>
+    <string name="accessibility_service_description">Taps Send inside WhatsApp only during a 15-second window explicitly armed by BM voice or text commands.</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_bm">BM</string>
+    <string name="nav_reminders">Reminders</string>
+    <string name="nav_memory">Memory</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- BM Assistant Home -->
+    <string name="status_online_key">Online • Key %1$d</string>
+    <string name="status_no_key">Setup Required</string>
+    <string name="orb_idle">Tap to speak</string>
+    <string name="orb_listening">Listening…</string>
+    <string name="orb_thinking">Thinking…</string>
+    <string name="orb_speaking">Speaking…</string>
+    <string name="onboarding_no_key_title">Add a Gemini API Key to activate BM</string>
+    <string name="onboarding_no_key_body">Paste your Gemini key in Settings (up to 10 rotating keys + optional Groq backup). Everything stays locally on your device.</string>
+    <string name="onboarding_go_settings">Open Settings Vault</string>
+    <string name="assistant_prompt_hint">Ask BM in Hinglish or English…</string>
+    <string name="assistant_type_placeholder">Type command &amp; press Enter…</string>
+    <string name="chip_call">Call</string>
+    <string name="chip_whatsapp">WhatsApp</string>
+    <string name="chip_youtube">YouTube</string>
+    <string name="chip_water">Water +1</string>
+    <string name="chip_remind">Remind me</string>
+    <string name="cd_tap_to_speak">Tap to speak to BM</string>
+    <string name="cd_mute_toggle">Toggle speaker mute</string>
+    <string name="cd_mic_button">Activate voice input</string>
+    <string name="cd_send_command">Send command</string>
+    <string name="cd_dismiss">Dismiss</string>
+    <string name="disambiguation_title">Multiple contacts matched — pick one:</string>
+
+    <!-- Reminders Screen -->
+    <string name="reminders_title">Silent Reminders</string>
+    <string name="reminders_badge">Notifications Only • Never Speaks Aloud</string>
+    <string name="water_tracker_title">Daily Water Intake</string>
+    <string name="water_progress_label">%1$d / %2$d glasses today</string>
+    <string name="btn_drink_glass">+1 Glass</string>
+    <string name="btn_add_reminder">Add Reminder</string>
+    <string name="sheet_new_reminder_title">New Silent Reminder</string>
+    <string name="focus_timer_title">Focus Timer</string>
+
+    <!-- Memory & Debug Screen -->
+    <string name="memory_title">Personal Brain</string>
+    <string name="memory_subtitle">What BM Knows About Me</string>
+    <string name="memory_add_hint">Add fact or nickname (e.g., Papa = +9198…)</string>
+    <string name="memory_empty">No personal facts saved yet. Tell BM in chat or add one above.</string>
+    <string name="debug_log_title">API &amp; Action Debug Log</string>
+    <string name="debug_log_empty">No API calls logged yet.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">API Vault, Voice &amp; Permissions</string>
+    <string name="section_api_pool">Gemini API Key Pool</string>
+    <string name="btn_add_key">Add Key</string>
+    <string name="btn_test_active_key">Test Active Key</string>
+    <string name="section_model_fallback">Model Fallback Chain</string>
+    <string name="btn_fetch_models">Fetch Available Models</string>
+    <string name="section_groq_backup">Optional Backup Provider (Groq)</string>
+    <string name="section_voice_privacy">Voice &amp; Public Privacy Shield</string>
+    <string name="section_permissions_hub">Permissions &amp; Reliability Hub</string>
+
+    <!-- v2 Upgrades -->
+    <string name="qs_tile_label">Ask BM</string>
+    <string name="cd_clear_chat">Clear chat history</string>
+    <string name="thinking_shimmer_prefix">BM is thinking…</string>
+    <string name="daily_summary_title">Today\u2019s Silent Briefing</string>
+    <string name="section_safety_voice">Safety &amp; Hands-Free Mode</string>
+    <string name="section_backup_vault">Backup &amp; Restore Vault</string>
+</resources>

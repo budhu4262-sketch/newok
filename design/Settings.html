@@ -1,0 +1,408 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BM — Settings</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="481f015dee844b26===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'amoled-black': '#09090B',
+        'glass-card': '#18181B',
+        'glass-border': '#27272A',
+        'electric-cyan': '#06B6D4',
+        'soft-indigo': '#6366F1',
+        'surface': '#09090B',
+        'on-surface': '#F3F0F4',
+        'surface-container': '#18181B',
+        'on-surface-container': '#E4E1E6',
+        'surface-container-high': '#27272A',
+        'on-surface-variant': '#ACAAAE',
+        'outline': '#27272A',
+        'outline-variant': '#303033',
+        'primary': '#06B6D4',
+        'on-primary': '#001F26',
+        'primary-container': '#003640',
+        'on-primary-container': '#ACEDFF',
+        'secondary': '#6366F1',
+        'on-secondary': '#070709',
+        'secondary-container': '#2F2EBE',
+        'on-secondary-container': '#E1E0FF',
+        'success': '#10B981',
+        'on-success': '#001F14',
+        'error': '#FF5449',
+        'on-error': '#410002',
+        'neutral-50': '#78767A',
+        'neutral-60': '#929094',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Sora"', 'sans-serif'],
+        'headline': ['"Sora"', 'sans-serif'],
+        'title': ['"Sora"', 'sans-serif'],
+        'body': ['"Ubuntu"', 'sans-serif'],
+        'label': ['"Ubuntu"', 'sans-serif'],
+        'mono': ['"Ubuntu Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'orb-pulse': '3200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'orb-pulse': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'orb-pulse': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=Ubuntu:wght@400;500;700&amp;family=Ubuntu+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary/30 selection:text-on-surface">
+  <div class="min-h-screen w-full max-w-md mx-auto bg-surface flex flex-col justify-between relative pb-28">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 px-page-margin pt-gutter-lg pb-gutter-md bg-surface/85 backdrop-blur-md flex items-center justify-between gap-gutter-md">
+      <div>
+        <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Settings</h1>
+        <p class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">API &amp; Voice Vault</p>
+      </div>
+      <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">shield_lock</span>
+    </header>
+
+    <!-- Main Settings Sections -->
+    <main class="flex-1 px-page-margin pt-gutter-sm flex flex-col gap-gutter-xl">
+
+      <!-- Section 1: Gemini API Key Pool -->
+      <section aria-labelledby="section-api-pool" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <h2 id="section-api-pool" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Gemini API Key Pool</h2>
+          <!-- COMPONENT: button-with-icon-secondary -->
+          <button id="add-key-btn" data-component-id="button-with-icon-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-surface-container border border-outline text-primary font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">add</span>
+            <span data-design-text-token="label-md">Add Key</span>
+          </button>
+        </div>
+
+        <!-- Inline Add Key Input (Hidden by default) -->
+        <form id="add-key-form" hidden class="bg-surface-container border border-primary/50 rounded-lg p-gutter-md flex items-center gap-gutter-sm">
+          <input id="new-key-input" type="text" placeholder="Paste AIzaSy... key" class="flex-1 min-w-0 px-gutter-md py-gutter-xs rounded bg-surface border border-outline font-mono text-mono-sm text-on-surface placeholder-on-surface-variant focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <button type="submit" class="px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-sm shrink-0">
+            <span data-design-text-token="label-sm">Save</span>
+          </button>
+        </form>
+
+        <!-- COMPONENT: card-elevated -->
+        <article id="key-pool-list" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container/90 backdrop-blur-md border border-outline rounded-lg divide-y divide-outline">
+          <!-- Key 1 (Active) -->
+          <button type="button" data-key-row="1" class="key-row w-full text-left px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md hover:bg-surface-container-high/40 transition-colors">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="key-dot w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="font-title text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">Key 1</span>
+                  <span class="key-status font-label text-label-sm text-primary" data-design-text-token="label-sm">Active</span>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums truncate" data-design-text-token="mono-sm">AIzaSyB9••••••••••••••4kQ2</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-sm shrink-0">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">42 ms</span>
+              <span class="key-check material-symbols-outlined text-title-md text-primary" aria-hidden="true">check_circle</span>
+            </div>
+          </button>
+
+          <!-- Key 2 (Standby) -->
+          <button type="button" data-key-row="2" class="key-row w-full text-left px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md hover:bg-surface-container-high/40 transition-colors">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="key-dot w-2 h-2 rounded-full bg-neutral-50 shrink-0" aria-hidden="true"></span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="font-title text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">Key 2</span>
+                  <span class="key-status font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Standby</span>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums truncate" data-design-text-token="mono-sm">AIzaSyD4••••••••••••••9mL8</span>
+              </div>
+            </div>
+            <span class="key-check material-symbols-outlined text-title-md text-on-surface-variant/40 shrink-0" aria-hidden="true">radio_button_unchecked</span>
+          </button>
+
+          <!-- Key 3 (Standby) -->
+          <button type="button" data-key-row="3" class="key-row w-full text-left px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md hover:bg-surface-container-high/40 transition-colors">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="key-dot w-2 h-2 rounded-full bg-neutral-50 shrink-0" aria-hidden="true"></span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="font-title text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">Key 3</span>
+                  <span class="key-status font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Standby</span>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums truncate" data-design-text-token="mono-sm">AIzaSyF1••••••••••••••2pW7</span>
+              </div>
+            </div>
+            <span class="key-check material-symbols-outlined text-title-md text-on-surface-variant/40 shrink-0" aria-hidden="true">radio_button_unchecked</span>
+          </button>
+
+          <!-- Key 4 (Standby) -->
+          <button type="button" data-key-row="4" class="key-row w-full text-left px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md hover:bg-surface-container-high/40 transition-colors">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="key-dot w-2 h-2 rounded-full bg-neutral-50 shrink-0" aria-hidden="true"></span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="font-title text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">Key 4</span>
+                  <span class="key-status font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Standby</span>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums truncate" data-design-text-token="mono-sm">AIzaSyH8••••••••••••••7xR5</span>
+              </div>
+            </div>
+            <span class="key-check material-symbols-outlined text-title-md text-on-surface-variant/40 shrink-0" aria-hidden="true">radio_button_unchecked</span>
+          </button>
+        </article>
+      </section>
+
+      <!-- Section 2: Model Fallback Order -->
+      <section aria-labelledby="section-model-fallback" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <h2 id="section-model-fallback" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Model Fallback Order</h2>
+          <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Auto-failover</span>
+        </div>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container/90 backdrop-blur-md border border-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <!-- Primary -->
+          <!-- COMPONENT: input-field-text -->
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Primary</span>
+              <span class="font-mono text-mono-sm text-primary tabular-nums" data-design-text-token="mono-sm">1st</span>
+            </div>
+            <input type="text" value="gemini-2.5-flash" class="w-full px-gutter-md py-gutter-sm rounded bg-surface border border-outline font-mono text-mono-md text-on-surface placeholder-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+          </label>
+
+          <!-- Secondary -->
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Secondary</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">2nd</span>
+            </div>
+            <input type="text" value="gemini-2.5-pro" class="w-full px-gutter-md py-gutter-sm rounded bg-surface border border-outline font-mono text-mono-md text-on-surface placeholder-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+          </label>
+
+          <!-- Backup -->
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Backup</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">3rd</span>
+            </div>
+            <input type="text" value="gemini-2.0-flash-lite" class="w-full px-gutter-md py-gutter-sm rounded bg-surface border border-outline font-mono text-mono-md text-on-surface placeholder-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+          </label>
+        </article>
+      </section>
+
+      <!-- Section 3: Voice & Privacy -->
+      <section aria-labelledby="section-voice-privacy" class="flex flex-col gap-gutter-md">
+        <h2 id="section-voice-privacy" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Voice &amp; Privacy</h2>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container/90 backdrop-blur-md border border-outline rounded-lg divide-y divide-outline">
+          <!-- Toggle 1 -->
+          <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Gemini Natural Voice</span>
+              <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">With Android TTS fallback</span>
+            </div>
+            <button data-component-id="toggle-standard-on" data-component-type="toggle" data-component-variant="standard" type="button" role="switch" aria-checked="true" aria-label="Toggle Gemini Natural Voice with Android TTS fallback" class="settings-toggle relative inline-flex shrink-0 items-center w-12 h-7 rounded-full bg-primary border border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="toggle-thumb inline-block w-5 h-5 rounded-full bg-on-primary translate-x-6 transition-transform duration-state-change ease-state-change"></span>
+            </button>
+          </div>
+
+          <!-- Toggle 2 -->
+          <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Speak Only When Earphones Connected</span>
+              <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Prevents voice output on phone speakers</span>
+            </div>
+            <button data-component-id="toggle-standard-on" data-component-type="toggle" data-component-variant="standard" type="button" role="switch" aria-checked="true" aria-label="Toggle Speak Only When Earphones Connected" class="settings-toggle relative inline-flex shrink-0 items-center w-12 h-7 rounded-full bg-primary border border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="toggle-thumb inline-block w-5 h-5 rounded-full bg-on-primary translate-x-6 transition-transform duration-state-change ease-state-change"></span>
+            </button>
+          </div>
+
+          <!-- Live Audio Route Status -->
+          <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md bg-surface/50">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-title-md text-primary shrink-0" aria-hidden="true">headphones</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant truncate" data-design-text-token="mono-sm">Audio Route: Bluetooth Earphones</span>
+            </div>
+            <span class="font-label text-label-sm text-success shrink-0" data-design-text-token="label-sm">Connected</span>
+          </div>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Shared Bottom Navigation Bar -->
+    <div class="fixed bottom-0 left-0 right-0 z-30 max-w-md mx-auto">
+      <nav aria-label="Primary navigation" class="bg-surface-container/95 backdrop-blur-md border-t border-outline px-page-margin py-gutter-sm">
+        <ul class="grid grid-cols-3 items-center">
+          <li>
+            <a href="../assistant-home/AssistantHome.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Assistant</span>
+            </a>
+          </li>
+          <li>
+            <a href="../silent-reminders/SilentReminders.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications_off</span>
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Reminders</span>
+            </a>
+          </li>
+          <li>
+            <a href="../api-voice-settings/ApiVoiceSettings.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-primary">
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">tune</span>
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('.settings-toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const isOn = btn.getAttribute('aria-checked') === 'true';
+          const next = !isOn;
+          btn.setAttribute('aria-checked', String(next));
+          btn.classList.toggle('bg-primary', next);
+          btn.classList.toggle('border-primary', next);
+          btn.classList.toggle('bg-surface-container-high', !next);
+          btn.classList.toggle('border-outline', !next);
+          const thumb = btn.querySelector('.toggle-thumb');
+          if (thumb) {
+            thumb.classList.toggle('translate-x-6', next);
+            thumb.classList.toggle('bg-on-primary', next);
+            thumb.classList.toggle('translate-x-1', !next);
+            thumb.classList.toggle('bg-on-surface-variant', !next);
+          }
+        });
+      });
+
+      function bindKeyRows() {
+        const rows = document.querySelectorAll('.key-row');
+        rows.forEach(function (row) {
+          row.addEventListener('click', function () {
+            rows.forEach(function (r) {
+              r.querySelector('.key-dot').classList.remove('bg-success');
+              r.querySelector('.key-dot').classList.add('bg-neutral-50');
+              const st = r.querySelector('.key-status');
+              st.textContent = 'Standby';
+              st.classList.remove('text-primary');
+              st.classList.add('text-on-surface-variant');
+              const chk = r.querySelector('.key-check');
+              chk.textContent = 'radio_button_unchecked';
+              chk.classList.remove('text-primary');
+              chk.classList.add('text-on-surface-variant/40');
+            });
+            row.querySelector('.key-dot').classList.remove('bg-neutral-50');
+            row.querySelector('.key-dot').classList.add('bg-success');
+            const st = row.querySelector('.key-status');
+            st.textContent = 'Active';
+            st.classList.remove('text-on-surface-variant');
+            st.classList.add('text-primary');
+            const chk = row.querySelector('.key-check');
+            chk.textContent = 'check_circle';
+            chk.classList.remove('text-on-surface-variant/40');
+            chk.classList.add('text-primary');
+          });
+        });
+      }
+      bindKeyRows();
+
+      const addKeyBtn = document.getElementById('add-key-btn');
+      const addKeyForm = document.getElementById('add-key-form');
+      const keyPoolList = document.getElementById('key-pool-list');
+      if (addKeyBtn && addKeyForm) {
+        addKeyBtn.addEventListener('click', function () {
+          addKeyForm.toggleAttribute('hidden');
+          if (!addKeyForm.hasAttribute('hidden')) {
+            document.getElementById('new-key-input').focus();
+          }
+        });
+      }
+      if (addKeyForm && keyPoolList) {
+        addKeyForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const input = document.getElementById('new-key-input');
+          const val = input.value.trim() || 'AIzaSyN9••••••••••••••3qZ1';
+          const count = keyPoolList.querySelectorAll('.key-row').length + 1;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'key-row w-full text-left px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md hover:bg-surface-container-high/40 transition-colors';
+          btn.innerHTML = '<div class="flex items-center gap-gutter-md min-w-0"><span class="key-dot w-2 h-2 rounded-full bg-neutral-50 shrink-0"></span><div class="flex flex-col gap-gutter-xs min-w-0"><div class="flex items-center gap-gutter-sm"><span class="font-title text-title-md text-on-surface tabular-nums">Key ' + count + '</span><span class="key-status font-label text-label-sm text-on-surface-variant">Standby</span></div><span class="font-mono text-mono-sm text-on-surface-variant tabular-nums truncate">' + val.slice(0, 8) + '••••••••••••••' + val.slice(-4) + '</span></div></div><span class="key-check material-symbols-outlined text-title-md text-on-surface-variant/40 shrink-0">radio_button_unchecked</span>';
+          keyPoolList.appendChild(btn);
+          input.value = '';
+          addKeyForm.setAttribute('hidden', '');
+          bindKeyRows();
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,6 @@
+{
+  "name": "BM",
+  "description": "Personal Hinglish and English voice assistant with silent reminders, smart action execution, and API & voice vault settings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,364 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BM — Silent Reminders</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="481f015dee844b26===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'amoled-black': '#09090B',
+        'glass-card': '#18181B',
+        'glass-border': '#27272A',
+        'electric-cyan': '#06B6D4',
+        'soft-indigo': '#6366F1',
+        'surface': '#09090B',
+        'on-surface': '#F3F0F4',
+        'surface-container': '#18181B',
+        'on-surface-container': '#E4E1E6',
+        'surface-container-high': '#27272A',
+        'on-surface-variant': '#ACAAAE',
+        'outline': '#27272A',
+        'outline-variant': '#303033',
+        'primary': '#06B6D4',
+        'on-primary': '#001F26',
+        'primary-container': '#003640',
+        'on-primary-container': '#ACEDFF',
+        'secondary': '#6366F1',
+        'on-secondary': '#070709',
+        'secondary-container': '#2F2EBE',
+        'on-secondary-container': '#E1E0FF',
+        'success': '#10B981',
+        'on-success': '#001F14',
+        'error': '#FF5449',
+        'on-error': '#410002',
+        'neutral-50': '#78767A',
+        'neutral-60': '#929094',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Sora"', 'sans-serif'],
+        'headline': ['"Sora"', 'sans-serif'],
+        'title': ['"Sora"', 'sans-serif'],
+        'body': ['"Ubuntu"', 'sans-serif'],
+        'label': ['"Ubuntu"', 'sans-serif'],
+        'mono': ['"Ubuntu Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'orb-pulse': '3200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'orb-pulse': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'orb-pulse': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=Ubuntu:wght@400;500;700&amp;family=Ubuntu+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary/30 selection:text-on-surface">
+  <div class="min-h-screen w-full max-w-md mx-auto bg-surface flex flex-col justify-between relative pb-36">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 px-page-margin pt-gutter-lg pb-gutter-md bg-surface/85 backdrop-blur-md flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Silent Reminders</h1>
+        <span class="material-symbols-outlined text-title-lg text-on-surface-variant" aria-hidden="true">notifications_off</span>
+      </div>
+      <div>
+        <span data-component-id="chip-status" data-component-type="chip" data-component-variant="assist" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-surface-container border border-outline text-on-surface-container font-label text-label-sm whitespace-nowrap">
+          <span class="w-1.5 h-1.5 rounded-full bg-secondary" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm">Notifications Only • No Public Voice</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Schedule Cards -->
+    <main id="reminders-list" class="flex-1 px-page-margin pt-gutter-sm flex flex-col gap-gutter-md">
+
+      <!-- Next Up Summary Strip -->
+      <div class="bg-surface-container border border-outline rounded-md px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined text-title-md text-primary shrink-0" aria-hidden="true">schedule</span>
+          <span class="font-body text-body-md text-on-surface-container truncate" data-design-text-token="body-md">Next: Water Intake in 42m</span>
+        </div>
+        <span class="font-mono text-mono-sm text-primary tabular-nums shrink-0" data-design-text-token="mono-sm">3 active</span>
+      </div>
+
+      <!-- Card 1: Water Intake -->
+      <!-- COMPONENT: card-elevated -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container/90 backdrop-blur-md border border-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <div class="flex items-start gap-gutter-md min-w-0">
+            <div class="w-10 h-10 rounded-md bg-primary-container/60 border border-primary/30 flex shrink-0 items-center justify-center text-primary">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">water_drop</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Water Intake</h2>
+              <p class="font-body text-body-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">Every 2 hours • 9 AM - 10 PM</p>
+            </div>
+          </div>
+
+          <!-- COMPONENT: toggle-standard-on -->
+          <button data-component-id="toggle-standard-on" data-component-type="toggle" data-component-variant="standard" type="button" role="switch" aria-checked="true" aria-label="Toggle Water Intake reminders" class="schedule-toggle relative inline-flex shrink-0 items-center w-12 h-7 rounded-full bg-primary border border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="toggle-thumb inline-block w-5 h-5 rounded-full bg-on-primary translate-x-6 transition-transform duration-state-change ease-state-change"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-gutter-md pt-gutter-sm border-t border-outline">
+          <span id="water-progress" class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">4 / 7 glasses today • Next 2:00 PM</span>
+          <button id="log-water-btn" type="button" class="shrink-0 whitespace-nowrap px-gutter-md py-gutter-xs rounded-full bg-surface border border-outline text-primary font-label text-label-sm hover:border-primary/60 transition-colors duration-state-change">
+            <span data-design-text-token="label-sm">+1 Glass</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Card 2: Diet / Meals -->
+      <!-- COMPONENT: card-action -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container/90 backdrop-blur-md border border-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <div class="w-10 h-10 rounded-md bg-secondary-container/50 border border-secondary/30 flex shrink-0 items-center justify-center text-on-secondary-container">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">restaurant</span>
+            </div>
+            <div class="min-w-0">
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Diet / Meals</h2>
+              <p class="font-body text-body-md text-on-surface-variant truncate" data-design-text-token="body-md">Breakfast, Lunch, Evening Snack, Dinner</p>
+            </div>
+          </div>
+
+          <button data-component-id="toggle-standard-on" data-component-type="toggle" data-component-variant="standard" type="button" role="switch" aria-checked="true" aria-label="Toggle Diet and Meals reminders" class="schedule-toggle relative inline-flex shrink-0 items-center w-12 h-7 rounded-full bg-primary border border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="toggle-thumb inline-block w-5 h-5 rounded-full bg-on-primary translate-x-6 transition-transform duration-state-change ease-state-change"></span>
+          </button>
+        </header>
+
+        <!-- Editable Meal Times Grid -->
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="bg-surface border border-outline rounded-md px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs focus-within:border-primary">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Breakfast</span>
+            <input type="text" value="8:30 AM" class="bg-transparent border-0 p-0 font-mono text-mono-md text-on-surface tabular-nums focus:ring-0 focus:outline-none">
+          </label>
+          <label class="bg-surface border border-outline rounded-md px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs focus-within:border-primary">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Lunch</span>
+            <input type="text" value="1:30 PM" class="bg-transparent border-0 p-0 font-mono text-mono-md text-on-surface tabular-nums focus:ring-0 focus:outline-none">
+          </label>
+          <label class="bg-surface border border-outline rounded-md px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs focus-within:border-primary">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Evening Snack</span>
+            <input type="text" value="5:30 PM" class="bg-transparent border-0 p-0 font-mono text-mono-md text-on-surface tabular-nums focus:ring-0 focus:outline-none">
+          </label>
+          <label class="bg-surface border border-outline rounded-md px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs focus-within:border-primary">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Dinner</span>
+            <input type="text" value="8:30 PM" class="bg-transparent border-0 p-0 font-mono text-mono-md text-on-surface tabular-nums focus:ring-0 focus:outline-none">
+          </label>
+        </div>
+      </article>
+
+      <!-- Card 3: Study Sessions -->
+      <!-- COMPONENT: card-elevated -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container/90 backdrop-blur-md border border-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <div class="flex items-start gap-gutter-md min-w-0">
+            <div class="w-10 h-10 rounded-md bg-primary-container/60 border border-primary/30 flex shrink-0 items-center justify-center text-primary">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu_book</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Study Sessions</h2>
+              <p class="font-body text-body-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">Focus Block • 4:00 PM</p>
+            </div>
+          </div>
+
+          <!-- COMPONENT: toggle-standard-on -->
+          <button data-component-id="toggle-standard-on" data-component-type="toggle" data-component-variant="standard" type="button" role="switch" aria-checked="true" aria-label="Toggle Study Sessions reminder" class="schedule-toggle relative inline-flex shrink-0 items-center w-12 h-7 rounded-full bg-primary border border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="toggle-thumb inline-block w-5 h-5 rounded-full bg-on-primary translate-x-6 transition-transform duration-state-change ease-state-change"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-gutter-md pt-gutter-sm border-t border-outline">
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">90 min block • Auto-DND enabled</span>
+          <span class="font-label text-label-sm text-on-secondary-container" data-design-text-token="label-sm">Daily</span>
+        </div>
+      </article>
+
+      <!-- Inline New Reminder Form (Hidden by default, toggled by + Add Reminder) -->
+      <form id="new-reminder-form" hidden class="bg-surface-container border border-primary/50 rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">New Silent Reminder</span>
+          <button id="cancel-reminder-btn" type="button" class="font-label text-label-sm text-on-surface-variant hover:text-on-surface">
+            <span data-design-text-token="label-sm">Cancel</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <input id="new-reminder-title" type="text" placeholder="Title (e.g., Eye Rest)" class="px-gutter-md py-gutter-sm rounded bg-surface border border-outline font-body text-body-md text-on-surface placeholder-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+          <input id="new-reminder-time" type="text" placeholder="Time (e.g., 7:00 PM)" class="px-gutter-md py-gutter-sm rounded bg-surface border border-outline font-mono text-mono-md text-on-surface placeholder-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+        </div>
+        <button type="submit" class="w-full py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-md">
+          <span data-design-text-token="label-md">Save Silent Reminder</span>
+        </button>
+      </form>
+
+    </main>
+
+    <!-- Floating "+ Add Reminder" Cyan Button -->
+    <div class="fixed bottom-20 left-0 right-0 z-30 max-w-md mx-auto px-page-margin flex justify-end pointer-events-none">
+      <!-- COMPONENT: button-with-icon -->
+      <button id="add-reminder-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="pointer-events-auto inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded-full bg-primary text-on-primary ring-1 ring-primary/40 font-label text-label-lg transition-transform duration-state-change ease-state-change hover:opacity-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+        <span data-design-text-token="label-lg">Add Reminder</span>
+      </button>
+    </div>
+
+    <!-- Shared Bottom Navigation Bar -->
+    <div class="fixed bottom-0 left-0 right-0 z-30 max-w-md mx-auto">
+      <nav aria-label="Primary navigation" class="bg-surface-container/95 backdrop-blur-md border-t border-outline px-page-margin py-gutter-sm">
+        <ul class="grid grid-cols-3 items-center">
+          <li>
+            <a href="../assistant-home/AssistantHome.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Assistant</span>
+            </a>
+          </li>
+          <li>
+            <a href="../silent-reminders/SilentReminders.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-primary">
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">notifications_off</span>
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Reminders</span>
+            </a>
+          </li>
+          <li>
+            <a href="../api-voice-settings/ApiVoiceSettings.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">tune</span>
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      function bindToggle(btn) {
+        btn.addEventListener('click', function () {
+          const isOn = btn.getAttribute('aria-checked') === 'true';
+          const next = !isOn;
+          btn.setAttribute('aria-checked', String(next));
+          btn.classList.toggle('bg-primary', next);
+          btn.classList.toggle('border-primary', next);
+          btn.classList.toggle('bg-surface-container-high', !next);
+          btn.classList.toggle('border-outline', !next);
+          const thumb = btn.querySelector('.toggle-thumb');
+          if (thumb) {
+            thumb.classList.toggle('translate-x-6', next);
+            thumb.classList.toggle('bg-on-primary', next);
+            thumb.classList.toggle('translate-x-1', !next);
+            thumb.classList.toggle('bg-on-surface-variant', !next);
+          }
+        });
+      }
+
+      document.querySelectorAll('.schedule-toggle').forEach(bindToggle);
+
+      let glasses = 4;
+      const waterProgress = document.getElementById('water-progress');
+      const logWaterBtn = document.getElementById('log-water-btn');
+      if (logWaterBtn && waterProgress) {
+        logWaterBtn.addEventListener('click', function () {
+          glasses = Math.min(glasses + 1, 10);
+          waterProgress.textContent = glasses + ' / 7 glasses today • Next 2:00 PM';
+        });
+      }
+
+      const addBtn = document.getElementById('add-reminder-btn');
+      const form = document.getElementById('new-reminder-form');
+      const cancelBtn = document.getElementById('cancel-reminder-btn');
+      if (addBtn && form) {
+        addBtn.addEventListener('click', function () {
+          form.removeAttribute('hidden');
+          document.getElementById('new-reminder-title').focus();
+        });
+      }
+      if (cancelBtn && form) {
+        cancelBtn.addEventListener('click', function () {
+          form.setAttribute('hidden', '');
+        });
+      }
+      if (form) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const titleEl = document.getElementById('new-reminder-title');
+          const timeEl = document.getElementById('new-reminder-time');
+          const title = titleEl.value.trim() || 'Custom Silent Alert';
+          const time = timeEl.value.trim() || '7:00 PM';
+          const card = document.createElement('article');
+          card.className = 'bg-surface-container/90 backdrop-blur-md border border-outline rounded-lg p-gutter-lg flex items-center justify-between gap-gutter-md';
+          card.innerHTML = '<div class="flex flex-col gap-gutter-xs"><h2 class="font-title text-title-md text-on-surface">' + title + '</h2><p class="font-body text-body-md text-on-surface-variant tabular-nums">Silent • ' + time + '</p></div><span class="font-mono text-mono-sm text-primary">Active</span>';
+          form.parentNode.insertBefore(card, form);
+          titleEl.value = '';
+          timeEl.value = '';
+          form.setAttribute('hidden', '');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,299 @@
+{
+  "entities": {
+    "VaultSettings": {
+      "title": "VaultSettings",
+      "description": "User preferences for model fallback order, voice & privacy toggles, active API key slot, and built-in silent reminder schedules.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "primaryModel": {
+          "type": "string",
+          "description": "Primary Gemini model name."
+        },
+        "secondaryModel": {
+          "type": "string",
+          "description": "Secondary fallback Gemini model name."
+        },
+        "backupModel": {
+          "type": "string",
+          "description": "Backup fallback Gemini model name."
+        },
+        "naturalVoiceEnabled": {
+          "type": "boolean",
+          "description": "Enable Gemini natural voice with Android TTS fallback."
+        },
+        "earphonesOnlyEnabled": {
+          "type": "boolean",
+          "description": "Speak only when wired or Bluetooth earphones are connected."
+        },
+        "activeKeySlot": {
+          "type": "integer",
+          "description": "Currently selected API key pool slot number."
+        },
+        "waterEnabled": {
+          "type": "boolean",
+          "description": "Whether Water Intake silent reminders are active."
+        },
+        "waterGlassesToday": {
+          "type": "integer",
+          "description": "Logged water glasses today."
+        },
+        "waterGoalGlasses": {
+          "type": "integer",
+          "description": "Daily target water glasses."
+        },
+        "waterScheduleLabel": {
+          "type": "string",
+          "description": "Water reminder schedule summary."
+        },
+        "waterNextTime": {
+          "type": "string",
+          "description": "Next water reminder time."
+        },
+        "mealsEnabled": {
+          "type": "boolean",
+          "description": "Whether Diet / Meals silent reminders are active."
+        },
+        "breakfastTime": {
+          "type": "string",
+          "description": "Breakfast silent reminder time."
+        },
+        "lunchTime": {
+          "type": "string",
+          "description": "Lunch silent reminder time."
+        },
+        "eveningSnackTime": {
+          "type": "string",
+          "description": "Evening snack silent reminder time."
+        },
+        "dinnerTime": {
+          "type": "string",
+          "description": "Dinner silent reminder time."
+        },
+        "studyEnabled": {
+          "type": "boolean",
+          "description": "Whether Study Sessions silent reminder is active."
+        },
+        "studyFocusTime": {
+          "type": "string",
+          "description": "Scheduled study focus block time."
+        },
+        "studyDurationLabel": {
+          "type": "string",
+          "description": "Study block duration and DND details."
+        },
+        "studyRecurrence": {
+          "type": "string",
+          "description": "Study block recurrence label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were initialized (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "primaryModel",
+        "secondaryModel",
+        "backupModel",
+        "naturalVoiceEnabled",
+        "earphonesOnlyEnabled",
+        "activeKeySlot",
+        "waterEnabled",
+        "waterGlassesToday",
+        "waterGoalGlasses",
+        "waterScheduleLabel",
+        "waterNextTime",
+        "mealsEnabled",
+        "breakfastTime",
+        "lunchTime",
+        "eveningSnackTime",
+        "dinnerTime",
+        "studyEnabled",
+        "studyFocusTime",
+        "studyDurationLabel",
+        "studyRecurrence",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ApiKeySlot": {
+      "title": "ApiKeySlot",
+      "description": "Masked metadata entry for a user's API Key Pool slot.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "slotNumber": {
+          "type": "integer",
+          "description": "1-based display index for the key slot."
+        },
+        "label": {
+          "type": "string",
+          "description": "Display label such as Key 1."
+        },
+        "maskedKey": {
+          "type": "string",
+          "description": "Masked fingerprint preview (never stores raw secrets)."
+        },
+        "latencyMs": {
+          "type": "integer",
+          "description": "Last measured latency in milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when added (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "slotNumber",
+        "label",
+        "maskedKey",
+        "latencyMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SilentReminder": {
+      "title": "SilentReminder",
+      "description": "Custom silent notification-only reminder created by the user or BM assistant.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Reminder title."
+        },
+        "scheduledTime": {
+          "type": "string",
+          "description": "Human-readable time label (e.g., 7:00 PM)."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the silent reminder is enabled."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional subtitle or metadata."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "scheduledTime",
+        "enabled",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConversationTurn": {
+      "title": "ConversationTurn",
+      "description": "Single Hinglish or English voice/text exchange with BM and its structured action cards.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "userQuery": {
+          "type": "string",
+          "description": "User spoken or typed command."
+        },
+        "assistantReply": {
+          "type": "string",
+          "description": "BM assistant response."
+        },
+        "latencyMs": {
+          "type": "integer",
+          "description": "Response generation latency in milliseconds."
+        },
+        "modelUsed": {
+          "type": "string",
+          "description": "Gemini model identifier used for this reply."
+        },
+        "actions": {
+          "type": "array",
+          "description": "Structured action cards returned by BM (max 5)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "userQuery",
+        "assistantReply",
+        "latencyMs",
+        "modelUsed",
+        "actions",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingsId}": {
+      "schema": {
+        "$ref": "#/entities/VaultSettings"
+      },
+      "description": "Per-user vault configuration, voice/privacy preferences, and built-in reminder schedules."
+    },
+    "/users/{userId}/api_keys/{keyId}": {
+      "schema": {
+        "$ref": "#/entities/ApiKeySlot"
+      },
+      "description": "Per-user masked API key pool entries."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": {
+        "$ref": "#/entities/SilentReminder"
+      },
+      "description": "Per-user custom silent notification reminders."
+    },
+    "/users/{userId}/conversations/{turnId}": {
+      "schema": {
+        "$ref": "#/entities/ConversationTurn"
+      },
+      "description": "Per-user assistant conversation turns and structured actions."
+    }
+  }
+}

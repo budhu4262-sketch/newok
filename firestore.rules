@@ -1,0 +1,213 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global reusable helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // Entity validation helpers
+    function isValidVaultSettings(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'primaryModel', 'secondaryModel', 'backupModel',
+          'naturalVoiceEnabled', 'earphonesOnlyEnabled', 'activeKeySlot',
+          'waterEnabled', 'waterGlassesToday', 'waterGoalGlasses',
+          'waterScheduleLabel', 'waterNextTime',
+          'mealsEnabled', 'breakfastTime', 'lunchTime', 'eveningSnackTime', 'dinnerTime',
+          'studyEnabled', 'studyFocusTime', 'studyDurationLabel', 'studyRecurrence',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'primaryModel', 'secondaryModel', 'backupModel',
+          'naturalVoiceEnabled', 'earphonesOnlyEnabled', 'activeKeySlot',
+          'waterEnabled', 'waterGlassesToday', 'waterGoalGlasses',
+          'waterScheduleLabel', 'waterNextTime',
+          'mealsEnabled', 'breakfastTime', 'lunchTime', 'eveningSnackTime', 'dinnerTime',
+          'studyEnabled', 'studyFocusTime', 'studyDurationLabel', 'studyRecurrence',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+        data.primaryModel is string && data.primaryModel.size() >= 1 && data.primaryModel.size() <= 80 &&
+        data.secondaryModel is string && data.secondaryModel.size() >= 1 && data.secondaryModel.size() <= 80 &&
+        data.backupModel is string && data.backupModel.size() >= 1 && data.backupModel.size() <= 80 &&
+        data.naturalVoiceEnabled is bool &&
+        data.earphonesOnlyEnabled is bool &&
+        data.activeKeySlot is int && data.activeKeySlot >= 1 && data.activeKeySlot <= 50 &&
+        data.waterEnabled is bool &&
+        data.waterGlassesToday is int && data.waterGlassesToday >= 0 && data.waterGlassesToday <= 20 &&
+        data.waterGoalGlasses is int && data.waterGoalGlasses >= 1 && data.waterGoalGlasses <= 20 &&
+        data.waterScheduleLabel is string && data.waterScheduleLabel.size() >= 1 && data.waterScheduleLabel.size() <= 120 &&
+        data.waterNextTime is string && data.waterNextTime.size() >= 1 && data.waterNextTime.size() <= 40 &&
+        data.mealsEnabled is bool &&
+        data.breakfastTime is string && data.breakfastTime.size() >= 1 && data.breakfastTime.size() <= 30 &&
+        data.lunchTime is string && data.lunchTime.size() >= 1 && data.lunchTime.size() <= 30 &&
+        data.eveningSnackTime is string && data.eveningSnackTime.size() >= 1 && data.eveningSnackTime.size() <= 30 &&
+        data.dinnerTime is string && data.dinnerTime.size() >= 1 && data.dinnerTime.size() <= 30 &&
+        data.studyEnabled is bool &&
+        data.studyFocusTime is string && data.studyFocusTime.size() >= 1 && data.studyFocusTime.size() <= 40 &&
+        data.studyDurationLabel is string && data.studyDurationLabel.size() >= 1 && data.studyDurationLabel.size() <= 120 &&
+        data.studyRecurrence is string && data.studyRecurrence.size() >= 1 && data.studyRecurrence.size() <= 40 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidApiKeySlot(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'slotNumber', 'label', 'maskedKey', 'latencyMs', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'slotNumber', 'label', 'maskedKey', 'latencyMs', 'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+        data.slotNumber is int && data.slotNumber >= 1 && data.slotNumber <= 50 &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 40 &&
+        data.maskedKey is string && data.maskedKey.size() >= 4 && data.maskedKey.size() <= 64 &&
+        data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 60000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSilentReminder(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'title', 'scheduledTime', 'enabled', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'title', 'scheduledTime', 'enabled', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.scheduledTime is string && data.scheduledTime.size() >= 1 && data.scheduledTime.size() <= 40 &&
+        data.enabled is bool &&
+        data.notes is string && data.notes.size() <= 200 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidConversationTurn(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'userQuery', 'assistantReply', 'latencyMs', 'modelUsed', 'actions', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'userQuery', 'assistantReply', 'latencyMs', 'modelUsed', 'actions', 'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+        data.userQuery is string && data.userQuery.size() >= 1 && data.userQuery.size() <= 1000 &&
+        data.assistantReply is string && data.assistantReply.size() >= 1 && data.assistantReply.size() <= 4000 &&
+        data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 120000 &&
+        data.modelUsed is string && data.modelUsed.size() >= 1 && data.modelUsed.size() <= 80 &&
+        data.actions is list && data.actions.size() <= 5 &&
+        (data.actions.size() == 0 || data.actions[0] is map) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // Per-user vault settings & built-in reminder schedules
+    match /users/{userId}/settings/{settingsId} {
+      allow get: if isOwner(userId) && isValidId(settingsId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(settingsId) &&
+                       isValidVaultSettings(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(settingsId) &&
+                       isValidVaultSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'primaryModel', 'secondaryModel', 'backupModel',
+                           'naturalVoiceEnabled', 'earphonesOnlyEnabled', 'activeKeySlot',
+                           'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'waterEnabled', 'waterGlassesToday', 'waterGoalGlasses',
+                           'waterScheduleLabel', 'waterNextTime',
+                           'mealsEnabled', 'breakfastTime', 'lunchTime', 'eveningSnackTime', 'dinnerTime',
+                           'studyEnabled', 'studyFocusTime', 'studyDurationLabel', 'studyRecurrence',
+                           'updatedAt'
+                         ])
+                       );
+      allow delete: if isOwner(userId) && isValidId(settingsId);
+    }
+
+    // Per-user masked API key pool entries
+    match /users/{userId}/api_keys/{keyId} {
+      allow get: if isOwner(userId) && isValidId(keyId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(keyId) &&
+                       isValidApiKeySlot(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(keyId) &&
+                       isValidApiKeySlot(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'label', 'maskedKey', 'latencyMs', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(keyId);
+    }
+
+    // Per-user custom silent reminders
+    match /users/{userId}/reminders/{reminderId} {
+      allow get: if isOwner(userId) && isValidId(reminderId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       isValidSilentReminder(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       isValidSilentReminder(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'scheduledTime', 'enabled', 'notes', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(reminderId);
+    }
+
+    // Per-user assistant conversation turns
+    match /users/{userId}/conversations/{turnId} {
+      allow get: if isOwner(userId) && isValidId(turnId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(turnId) &&
+                       isValidConversationTurn(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(turnId) &&
+                       isValidConversationTurn(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'actions', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(turnId);
+    }
+  }
+}

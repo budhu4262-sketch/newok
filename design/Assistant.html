@@ -1,0 +1,416 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BM — Assistant</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="481f015dee844b26===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'amoled-black': '#09090B',
+        'glass-card': '#18181B',
+        'glass-border': '#27272A',
+        'electric-cyan': '#06B6D4',
+        'soft-indigo': '#6366F1',
+        'surface': '#09090B',
+        'on-surface': '#F3F0F4',
+        'surface-container': '#18181B',
+        'on-surface-container': '#E4E1E6',
+        'surface-container-high': '#27272A',
+        'on-surface-variant': '#ACAAAE',
+        'outline': '#27272A',
+        'outline-variant': '#303033',
+        'primary': '#06B6D4',
+        'on-primary': '#001F26',
+        'primary-container': '#003640',
+        'on-primary-container': '#ACEDFF',
+        'secondary': '#6366F1',
+        'on-secondary': '#070709',
+        'secondary-container': '#2F2EBE',
+        'on-secondary-container': '#E1E0FF',
+        'success': '#10B981',
+        'on-success': '#001F14',
+        'error': '#FF5449',
+        'on-error': '#410002',
+        'neutral-50': '#78767A',
+        'neutral-60': '#929094',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Sora"', 'sans-serif'],
+        'headline': ['"Sora"', 'sans-serif'],
+        'title': ['"Sora"', 'sans-serif'],
+        'body': ['"Ubuntu"', 'sans-serif'],
+        'label': ['"Ubuntu"', 'sans-serif'],
+        'mono': ['"Ubuntu Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'orb-pulse': '3200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'orb-pulse': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'orb-pulse': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=Ubuntu:wght@400;500;700&amp;family=Ubuntu+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    @keyframes orbBreathe {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    @keyframes orbRingSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.03); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    @keyframes orbRingSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes eqIdle {
+      0%, 100% { transform: scaleY(0.35); opacity: 0.65; }
+      50% { transform: scaleY(0.75); opacity: 0.95; }
+    }
+    @keyframes eqActive {
+      0%, 100% { transform: scaleY(0.28); opacity: 0.75; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+    .neural-orb-ring {
+      animation: orbRingSpin 24000ms linear infinite;
+    }
+    .eq-bar {
+      transform-origin: center;
+      animation: eqIdle 1800ms ease-in-out infinite;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 180ms; }
+    .eq-bar:nth-child(3) { animation-delay: 360ms; }
+    .eq-bar:nth-child(4) { animation-delay: 120ms; }
+    .eq-bar:nth-child(5) { animation-delay: 280ms; }
+    .neural-orb-listening .eq-bar {
+      animation: eqActive 520ms ease-in-out infinite;
+    }
+    .neural-orb-listening .neural-orb-ring {
+      animation: orbRingSpin 6000ms linear infinite;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary/30 selection:text-on-surface">
+  <div class="min-h-screen w-full max-w-md mx-auto bg-surface flex flex-col justify-between relative pb-52">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 px-page-margin pt-gutter-lg pb-gutter-md bg-surface/90 backdrop-blur-md border-b border-outline/60 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="font-headline text-headline-md text-on-surface tracking-tight" data-design-text-token="headline-md">BM</span>
+        <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">v2.5</span>
+      </div>
+
+      <!-- COMPONENT: chip-status -->
+      <span data-component-id="chip-status" data-component-type="chip" data-component-variant="assist" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-full bg-surface-container border border-outline text-on-surface-container font-label text-label-md whitespace-nowrap">
+        <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        <span class="tabular-nums" data-design-text-token="label-md">Online • Key 1</span>
+      </span>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin flex flex-col justify-between gap-gutter-lg pt-gutter-md">
+
+      <!-- Neural Orb Centerpiece -->
+      <section aria-label="Voice assistant orb" class="flex flex-col items-center justify-center gap-gutter-md py-gutter-md">
+        <button id="orb-trigger" type="button" aria-label="Tap to speak to BM" class="group relative w-40 h-40 rounded-full flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <!-- Subtle ambient backdrop -->
+          <span class="absolute inset-4 rounded-full bg-primary/10 blur-xl pointer-events-none" aria-hidden="true"></span>
+          <span class="absolute inset-6 rounded-full bg-secondary/10 blur-lg pointer-events-none" aria-hidden="true"></span>
+
+          <!-- Precision telemetry SVG ring -->
+          <svg class="w-40 h-40 neural-orb-ring" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="bmOrbGrad" x1="16" y1="16" x2="144" y2="144" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#06B6D4"></stop>
+                <stop offset="55%" stop-color="#6366F1"></stop>
+                <stop offset="100%" stop-color="#06B6D4" stop-opacity="0.25"></stop>
+              </linearGradient>
+            </defs>
+            <circle cx="80" cy="80" r="72" stroke="url(#bmOrbGrad)" stroke-width="1" stroke-dasharray="2 6" opacity="0.55"></circle>
+            <circle cx="80" cy="80" r="62" stroke="url(#bmOrbGrad)" stroke-width="1.5" stroke-dasharray="36 14 10 14" opacity="0.9"></circle>
+            <circle cx="80" cy="80" r="50" stroke="#27272A" stroke-width="1"></circle>
+          </svg>
+
+          <!-- Tactile inner glass core with 5-bar voice equalizer -->
+          <span class="absolute w-24 h-24 rounded-full bg-surface-container/95 border border-outline flex items-center justify-center gap-gutter-xs pointer-events-none">
+            <span class="eq-bar w-1 h-6 rounded-full bg-primary"></span>
+            <span class="eq-bar w-1 h-9 rounded-full bg-primary"></span>
+            <span class="eq-bar w-1 h-11 rounded-full bg-secondary"></span>
+            <span class="eq-bar w-1 h-8 rounded-full bg-primary"></span>
+            <span class="eq-bar w-1 h-5 rounded-full bg-primary"></span>
+          </span>
+        </button>
+
+        <div class="flex flex-col items-center gap-gutter-xs">
+          <p id="orb-status-text" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">
+            Tap to speak
+          </p>
+          <p class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">
+            Gemini 2.5 Flash • Earphones Ready
+          </p>
+        </div>
+      </section>
+
+      <!-- Conversation Area -->
+      <section id="conversation-feed" aria-label="Recent conversation" class="flex flex-col gap-gutter-md">
+        <!-- User Hinglish Command -->
+        <div class="flex justify-end">
+          <div class="max-w-[85%] bg-surface-container-high border border-outline rounded-lg rounded-br-sm px-gutter-lg py-gutter-md">
+            <p id="user-query-text" class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+              &#34;BM, 4 baje study session set kar aur Rahul ko WhatsApp bhej ki 10 min mein aata hoon.&#34;
+            </p>
+          </div>
+        </div>
+
+        <!-- BM Reply Bubble + Structured Action Cards -->
+        <div class="flex justify-start">
+          <article data-component-id="chat-bubble-assistant" data-component-type="card" data-component-variant="chat-bubble" class="w-full bg-surface-container/95 backdrop-blur-md border border-outline rounded-lg rounded-bl-sm p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true"></span>
+                <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">BM</span>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">48 ms</span>
+            </div>
+
+            <p id="bm-reply-text" class="font-body text-body-md text-on-surface-container text-pretty" data-design-text-token="body-md">
+              Done. 4:00 PM silent study block scheduled, aur Rahul ke liye WhatsApp draft ready hai.
+            </p>
+
+            <!-- Action Execution Summary -->
+            <div id="bm-action-rows" class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline">
+              <div class="flex items-center justify-between gap-gutter-sm bg-surface border border-outline rounded-md px-gutter-md py-gutter-sm">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-title-md text-primary shrink-0" aria-hidden="true">notifications_off</span>
+                  <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Study Session • 4:00 PM</span>
+                </div>
+                <span class="font-mono text-mono-sm text-success shrink-0" data-design-text-token="mono-sm">Scheduled</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-gutter-sm bg-surface border border-outline rounded-md px-gutter-md py-gutter-sm">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-title-md text-secondary shrink-0" aria-hidden="true">chat</span>
+                  <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">WhatsApp → Rahul</span>
+                </div>
+                <button id="send-draft-btn" type="button" class="font-label text-label-sm text-primary hover:underline shrink-0">
+                  <span data-design-text-token="label-sm">Send Now</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Interactive Dock (Chips + Mic/Keyboard Bar + Bottom Nav) -->
+    <div class="fixed bottom-0 left-0 right-0 z-30 max-w-md mx-auto bg-surface/95 backdrop-blur-md border-t border-outline/60 pt-gutter-md">
+
+      <!-- Quick Horizontal Action Chips (4-col fit, zero clipping) -->
+      <div class="px-page-margin pb-gutter-md grid grid-cols-4 gap-gutter-xs">
+        <!-- COMPONENT: chip-with-icon -->
+        <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" data-prompt="Maa ko call laga de" data-reply="Calling Maa via default SIM now." type="button" class="quick-chip inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded-full bg-surface-container border border-outline text-on-surface font-label text-label-sm whitespace-nowrap transition-colors duration-state-change ease-state-change hover:border-primary/60 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-label-md text-primary" aria-hidden="true">call</span>
+          <span data-design-text-token="label-sm">Call</span>
+        </button>
+
+        <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" data-prompt="Rahul ko WhatsApp kar ki main 10 min mein pahunch raha hoon" data-reply="WhatsApp draft to Rahul is ready. Tap Send Now to confirm." type="button" class="quick-chip inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded-full bg-surface-container border border-outline text-on-surface font-label text-label-sm whitespace-nowrap transition-colors duration-state-change ease-state-change hover:border-primary/60 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-label-md text-primary" aria-hidden="true">chat</span>
+          <span data-design-text-token="label-sm">WhatsApp</span>
+        </button>
+
+        <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" data-prompt="YouTube pe lo-fi study beats chala de" data-reply="Opening YouTube with Lo-Fi Study Beats." type="button" class="quick-chip inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded-full bg-surface-container border border-outline text-on-surface font-label text-label-sm whitespace-nowrap transition-colors duration-state-change ease-state-change hover:border-primary/60 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-label-md text-secondary" aria-hidden="true">play_circle</span>
+          <span data-design-text-token="label-sm">YouTube</span>
+        </button>
+
+        <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" data-prompt="Shaam 6 baje silent water reminder laga de" data-reply="Silent reminder added for 6:00 PM. No voice alert will play." type="button" class="quick-chip inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded-full bg-surface-container border border-outline text-on-surface font-label text-label-sm whitespace-nowrap transition-colors duration-state-change ease-state-change hover:border-primary/60 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-label-md text-primary" aria-hidden="true">notifications_active</span>
+          <span data-design-text-token="label-sm">Remind</span>
+        </button>
+      </div>
+
+      <!-- Floating Bottom Input Bar -->
+      <div class="px-page-margin pb-gutter-md">
+        <div class="bg-surface-container border border-outline rounded-full px-gutter-sm py-gutter-xs flex items-center justify-between gap-gutter-sm">
+          <!-- Keyboard Icon Button -->
+          <!-- COMPONENT: button-icon-secondary -->
+          <button id="keyboard-toggle" data-component-id="button-icon-secondary" data-component-type="button" data-component-variant="icon" type="button" aria-label="Type a command" class="inline-flex shrink-0 items-center justify-center w-11 h-11 rounded-full bg-surface-container-high border border-outline text-on-surface-variant transition-colors duration-state-change ease-state-change hover:text-on-surface hover:border-outline-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">keyboard</span>
+          </button>
+
+          <!-- Prompt Hint or Inline Text Input -->
+          <div class="flex-1 min-w-0">
+            <p id="voice-hint" class="font-body text-body-md text-on-surface-variant text-center truncate" data-design-text-token="body-md">
+              Ask BM in Hinglish or English...
+            </p>
+            <input id="type-command-input" type="text" placeholder="Type command &amp; press Enter..." hidden class="w-full bg-transparent border-0 font-body text-body-md text-on-surface placeholder-on-surface-variant focus:ring-0 focus:outline-none px-gutter-sm">
+          </div>
+
+          <!-- Primary Mic Button -->
+          <!-- COMPONENT: button-icon -->
+          <button id="mic-button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Activate voice input" class="inline-flex shrink-0 items-center justify-center w-11 h-11 rounded-full bg-primary text-on-primary ring-1 ring-primary/50 transition-transform duration-state-change ease-state-change hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">mic</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Shared Bottom Navigation Bar -->
+      <nav aria-label="Primary navigation" class="bg-surface-container/95 backdrop-blur-md border-t border-outline px-page-margin py-gutter-sm">
+        <ul class="grid grid-cols-3 items-center">
+          <li>
+            <a href="../assistant-home/AssistantHome.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-primary">
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">auto_awesome</span>
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Assistant</span>
+            </a>
+          </li>
+          <li>
+            <a href="../silent-reminders/SilentReminders.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications_off</span>
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Reminders</span>
+            </a>
+          </li>
+          <li>
+            <a href="../api-voice-settings/ApiVoiceSettings.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">tune</span>
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const orbTrigger = document.getElementById('orb-trigger');
+      const micButton = document.getElementById('mic-button');
+      const orbStatus = document.getElementById('orb-status-text');
+      const keyboardToggle = document.getElementById('keyboard-toggle');
+      const voiceHint = document.getElementById('voice-hint');
+      const typeInput = document.getElementById('type-command-input');
+      const userQueryText = document.getElementById('user-query-text');
+      const bmReplyText = document.getElementById('bm-reply-text');
+      const sendDraftBtn = document.getElementById('send-draft-btn');
+      let listening = false;
+
+      function toggleListening() {
+        listening = !listening;
+        orbTrigger.classList.toggle('neural-orb-listening', listening);
+        orbStatus.textContent = listening ? 'Listening...' : 'Tap to speak';
+      }
+
+      if (orbTrigger) orbTrigger.addEventListener('click', toggleListening);
+      if (micButton) micButton.addEventListener('click', toggleListening);
+
+      if (keyboardToggle && voiceHint && typeInput) {
+        keyboardToggle.addEventListener('click', function () {
+          const isHidden = typeInput.hasAttribute('hidden');
+          if (isHidden) {
+            typeInput.removeAttribute('hidden');
+            voiceHint.setAttribute('hidden', '');
+            typeInput.focus();
+          } else {
+            typeInput.setAttribute('hidden', '');
+            voiceHint.removeAttribute('hidden');
+          }
+        });
+
+        typeInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' && typeInput.value.trim()) {
+            userQueryText.textContent = '"' + typeInput.value.trim() + '"';
+            bmReplyText.textContent = 'Got it. Processing "' + typeInput.value.trim() + '" silently via Key 1.';
+            typeInput.value = '';
+          }
+        });
+      }
+
+      document.querySelectorAll('.quick-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          const prompt = chip.getAttribute('data-prompt');
+          const reply = chip.getAttribute('data-reply');
+          if (prompt && userQueryText) userQueryText.textContent = '"' + prompt + '"';
+          if (reply && bmReplyText) bmReplyText.textContent = reply;
+        });
+      });
+
+      if (sendDraftBtn) {
+        sendDraftBtn.addEventListener('click', function () {
+          const label = sendDraftBtn.querySelector('span');
+          if (label) {
+            label.textContent = 'Sent';
+            sendDraftBtn.classList.remove('text-primary');
+            sendDraftBtn.classList.add('text-success');
+          }
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
