@@ -136,7 +136,7 @@ fun RemindersScreen(
                     .fillMaxSize()
                     .widthIn(max = 600.dp)
                     .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 92.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
@@ -226,10 +226,11 @@ fun RemindersScreen(
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
+                                    modifier = Modifier.weight(1f),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
@@ -246,7 +247,7 @@ fun RemindersScreen(
                                             tint = BmPrimary
                                         )
                                     }
-                                    Column {
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = stringResource(R.string.water_tracker_title),
                                             style = MaterialTheme.typography.titleMedium,

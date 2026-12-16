@@ -1,10 +1,30 @@
 package com.example.data
 
+enum class MainTab {
+    BM,
+    REMINDERS,
+    MEMORY,
+    SETTINGS
+}
+
 enum class OrbState {
     IDLE,
     LISTENING,
     THINKING,
     SPEAKING
+}
+
+enum class AiRoutingMode(val label: String, val shortTag: String) {
+    LOCAL_FIRST("Local First (Offline Brain + Gemini Voice)", "Local Brain"),
+    CLOUD_FIRST("Cloud First (Gemini Pool -> Local Fallback)", "Cloud First"),
+    CLOUD_ONLY("Cloud Only (Gemini + Groq)", "Cloud Only");
+
+    companion object {
+        fun fromRaw(raw: String?): AiRoutingMode {
+            val clean = raw.orEmpty().trim().uppercase()
+            return entries.firstOrNull { it.name == clean } ?: CLOUD_FIRST
+        }
+    }
 }
 
 enum class KeyStatus {
@@ -55,7 +75,9 @@ enum class BmActionType {
     SET_TIMER,
     TOGGLE_FLASHLIGHT,
     WEB_SEARCH,
-    MAPS_NAVIGATE;
+    MAPS_NAVIGATE,
+    BLOCK_WEBSITE,
+    UNBLOCK_WEBSITE;
 
     companion object {
         fun fromRaw(raw: String?): BmActionType {
@@ -67,8 +89,10 @@ enum class BmActionType {
 
 data class BmActionParams(
     val contactName: String = "",
+    val callType: String = "SIM", // SIM | WHATSAPP_VOICE | WHATSAPP_VIDEO
     val message: String = "",
     val query: String = "",
+    val domain: String = "",
     val appName: String = "",
     val reminderTitle: String = "",
     val reminderCategory: String = "CUSTOM",
@@ -85,6 +109,7 @@ data class BmActionStep(
 )
 
 data class BmParsedResponse(
+    val thought: String = "",
     val speak: String,
     val action: BmActionType = BmActionType.NONE,
     val params: BmActionParams = BmActionParams(),
@@ -171,6 +196,12 @@ data class MemoryFact(
     val updatedAtMs: Long = System.currentTimeMillis()
 )
 
+data class BlockedWebsiteRule(
+    val domain: String,
+    val tempUnlockUntilMillis: Long = 0L,
+    val addedAtMs: Long = System.currentTimeMillis()
+)
+
 data class DebugLogEntry(
     val id: String,
     val timestampMs: Long,
@@ -201,6 +232,15 @@ data class DailySummaryInfo(
     val totalActiveReminders: Int
 )
 
+data class DeviceLiveContext(
+    val dateTimeLabel: String,
+    val batteryPercent: Int,
+    val isCharging: Boolean,
+    val waterToday: Int,
+    val waterGoal: Int,
+    val blockedDomains: List<String>
+)
+
 data class BmAppData(
     val keys: List<ApiKeyEntry> = emptyList(),
     val activeKeyIndex: Int = 0,
@@ -215,6 +255,8 @@ data class BmAppData(
     ),
     val groqApiKey: String = "",
     val groqModel: String = "llama-3.3-70b-versatile",
+    val aiRoutingMode: AiRoutingMode = AiRoutingMode.CLOUD_FIRST,
+    val wakeWordEnabled: Boolean = false,
     val geminiNaturalVoiceEnabled: Boolean = false,
     val earphonesOnlyEnabled: Boolean = true,
     val quickMuted: Boolean = false,

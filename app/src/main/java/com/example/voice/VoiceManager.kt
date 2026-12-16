@@ -75,20 +75,24 @@ class VoiceManager(
                     engine.setSpeechRate(1.04f)
                     engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                         override fun onStart(utteranceId: String?) {
+                            WakeAudioCoordinator.isBmSpeaking = true
                             mainHandler.post { onSpeakingChanged(true, false) }
                         }
 
                         override fun onDone(utteranceId: String?) {
+                            WakeAudioCoordinator.isBmSpeaking = false
                             val stoppedManually = manualSpeechStop
                             mainHandler.post { onSpeakingChanged(false, !stoppedManually) }
                         }
 
                         @Deprecated("Deprecated in Java")
                         override fun onError(utteranceId: String?) {
+                            WakeAudioCoordinator.isBmSpeaking = false
                             mainHandler.post { onSpeakingChanged(false, false) }
                         }
 
                         override fun onError(utteranceId: String?, errorCode: Int) {
+                            WakeAudioCoordinator.isBmSpeaking = false
                             mainHandler.post { onSpeakingChanged(false, false) }
                         }
                     })
@@ -133,6 +137,7 @@ class VoiceManager(
             recognizer.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
                     isListening = true
+                    WakeAudioCoordinator.isBmForegroundListening = true
                     onListeningChanged(true)
                     onRmsNormalized(0.15f)
                     onReadyHapticCue()
@@ -150,12 +155,14 @@ class VoiceManager(
 
                 override fun onEndOfSpeech() {
                     isListening = false
+                    WakeAudioCoordinator.isBmForegroundListening = false
                     onRmsNormalized(0f)
                     onListeningChanged(false)
                 }
 
                 override fun onError(error: Int) {
                     isListening = false
+                    WakeAudioCoordinator.isBmForegroundListening = false
                     onRmsNormalized(0f)
                     onListeningChanged(false)
                     val isSilentTimeout = error == SpeechRecognizer.ERROR_NO_MATCH ||
@@ -175,6 +182,7 @@ class VoiceManager(
 
                 override fun onResults(results: Bundle?) {
                     isListening = false
+                    WakeAudioCoordinator.isBmForegroundListening = false
                     onRmsNormalized(0f)
                     onListeningChanged(false)
                     val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
@@ -208,10 +216,12 @@ class VoiceManager(
 
             try {
                 isListening = true
+                WakeAudioCoordinator.isBmForegroundListening = true
                 onListeningChanged(true)
                 recognizer.startListening(intent)
             } catch (_: Exception) {
                 isListening = false
+                WakeAudioCoordinator.isBmForegroundListening = false
                 onRmsNormalized(0f)
                 onListeningChanged(false)
                 destroyRecognizerInternal()
@@ -223,6 +233,7 @@ class VoiceManager(
     fun stopListening() {
         mainHandler.post {
             isListening = false
+            WakeAudioCoordinator.isBmForegroundListening = false
             onRmsNormalized(0f)
             onListeningChanged(false)
             try {
@@ -261,6 +272,7 @@ class VoiceManager(
 
         stopSpeaking()
         manualSpeechStop = false
+        WakeAudioCoordinator.isBmSpeaking = true
         speakingJob = scope.launch {
             var playedGemini = false
             if (geminiNaturalVoiceEnabled && activeGeminiKey.isNotBlank()) {
@@ -271,6 +283,8 @@ class VoiceManager(
             }
             if (!playedGemini && !manualSpeechStop) {
                 speakViaAndroidTts(clean)
+            } else if (!playedGemini) {
+                WakeAudioCoordinator.isBmSpeaking = false
             }
         }
     }
@@ -400,6 +414,7 @@ class VoiceManager(
 
     fun stopSpeaking() {
         manualSpeechStop = true
+        WakeAudioCoordinator.isBmSpeaking = false
         speakingJob?.cancel()
         speakingJob = null
         mainHandler.post {

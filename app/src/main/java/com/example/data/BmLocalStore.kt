@@ -143,6 +143,8 @@ class BmLocalStore(context: Context) {
                 groqApiKey = obj.optString("groqApiKey", ""),
                 groqModel = obj.optString("groqModel", "llama-3.3-70b-versatile")
                     .ifBlank { "llama-3.3-70b-versatile" },
+                aiRoutingMode = AiRoutingMode.fromRaw(obj.optString("aiRoutingMode")),
+                wakeWordEnabled = obj.optBoolean("wakeWordEnabled", false),
                 geminiNaturalVoiceEnabled = obj.optBoolean("geminiNaturalVoiceEnabled", false),
                 earphonesOnlyEnabled = obj.optBoolean("earphonesOnlyEnabled", true),
                 quickMuted = obj.optBoolean("quickMuted", false),
@@ -199,6 +201,8 @@ class BmLocalStore(context: Context) {
             put("tertiaryModel", current.tertiaryModel)
             put("availableModels", JSONArray(current.availableModels))
             put("groqModel", current.groqModel)
+            put("aiRoutingMode", current.aiRoutingMode.name)
+            put("wakeWordEnabled", current.wakeWordEnabled)
             put("geminiNaturalVoiceEnabled", current.geminiNaturalVoiceEnabled)
             put("earphonesOnlyEnabled", current.earphonesOnlyEnabled)
             put("confirmBeforeCallOrWhatsapp", current.confirmBeforeCallOrWhatsapp)
@@ -283,6 +287,12 @@ class BmLocalStore(context: Context) {
                     availableModels = (current.availableModels + importedModels).distinct(),
                     groqApiKey = if (importedGroqKey.isNotBlank() && current.groqApiKey.isBlank()) importedGroqKey else current.groqApiKey,
                     groqModel = obj.optString("groqModel", current.groqModel).ifBlank { current.groqModel },
+                    aiRoutingMode = if (obj.has("aiRoutingMode")) {
+                        AiRoutingMode.fromRaw(obj.optString("aiRoutingMode"))
+                    } else current.aiRoutingMode,
+                    wakeWordEnabled = if (obj.has("wakeWordEnabled")) {
+                        obj.optBoolean("wakeWordEnabled", current.wakeWordEnabled)
+                    } else current.wakeWordEnabled,
                     geminiNaturalVoiceEnabled = if (obj.has("geminiNaturalVoiceEnabled")) {
                         obj.optBoolean("geminiNaturalVoiceEnabled", current.geminiNaturalVoiceEnabled)
                     } else current.geminiNaturalVoiceEnabled,
@@ -322,6 +332,8 @@ class BmLocalStore(context: Context) {
             put("availableModels", JSONArray(data.availableModels))
             put("groqApiKey", data.groqApiKey)
             put("groqModel", data.groqModel)
+            put("aiRoutingMode", data.aiRoutingMode.name)
+            put("wakeWordEnabled", data.wakeWordEnabled)
             put("geminiNaturalVoiceEnabled", data.geminiNaturalVoiceEnabled)
             put("earphonesOnlyEnabled", data.earphonesOnlyEnabled)
             put("quickMuted", data.quickMuted)
@@ -357,8 +369,10 @@ class BmLocalStore(context: Context) {
                         c.pendingParams?.let { p ->
                             put("pendingParams", JSONObject().apply {
                                 put("contactName", p.contactName)
+                                put("callType", p.callType)
                                 put("message", p.message)
                                 put("query", p.query)
+                                put("domain", p.domain)
                                 put("appName", p.appName)
                                 put("reminderTitle", p.reminderTitle)
                                 put("reminderCategory", p.reminderCategory)
@@ -522,8 +536,10 @@ class BmLocalStore(context: Context) {
             val pendingParams = pendingObj?.let { p ->
                 BmActionParams(
                     contactName = p.optString("contactName", ""),
+                    callType = p.optString("callType", "SIM").ifBlank { "SIM" },
                     message = p.optString("message", ""),
                     query = p.optString("query", ""),
+                    domain = p.optString("domain", ""),
                     appName = p.optString("appName", ""),
                     reminderTitle = p.optString("reminderTitle", ""),
                     reminderCategory = p.optString("reminderCategory", "CUSTOM"),

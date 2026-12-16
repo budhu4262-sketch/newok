@@ -88,6 +88,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.R
+import com.example.data.AiRoutingMode
 import com.example.data.ChatMessage
 import com.example.data.ContactCandidate
 import com.example.data.OrbState
@@ -175,8 +176,24 @@ fun AssistantScreen(
         }
     }
 
+    val hasLocalModel = state.localModelStatus.hasModelFile
     val hasAnyApiKey = state.appData.keys.isNotEmpty() || state.appData.groqApiKey.isNotBlank()
+    val hasAnyBrain = hasAnyApiKey || hasLocalModel
     val activeKeyDisplayIndex = (state.appData.activeKeyIndex + 1).coerceAtLeast(1)
+
+    val statusPillText = when {
+        state.appData.aiRoutingMode == AiRoutingMode.LOCAL_FIRST && hasLocalModel -> {
+            if (state.appData.geminiNaturalVoiceEnabled && state.appData.keys.isNotEmpty()) {
+                "Local Brain • Gemini Voice"
+            } else {
+                "Local Brain • Ready"
+            }
+        }
+        state.appData.keys.isNotEmpty() -> stringResource(R.string.status_online_key, activeKeyDisplayIndex)
+        state.appData.groqApiKey.isNotBlank() -> "Groq Backup"
+        hasLocalModel -> "Local Brain • Ready"
+        else -> stringResource(R.string.status_no_key)
+    }
 
     Column(
         modifier = modifier
@@ -230,11 +247,11 @@ fun AssistantScreen(
                     color = BmSurfaceContainer,
                     border = BorderStroke(
                         1.dp,
-                        if (hasAnyApiKey) BmSuccess.copy(alpha = 0.45f) else BmAmber.copy(alpha = 0.55f)
+                        if (hasAnyBrain) BmSuccess.copy(alpha = 0.45f) else BmAmber.copy(alpha = 0.55f)
                     ),
                     modifier = Modifier
                         .clip(CircleShape)
-                        .clickable { if (!hasAnyApiKey) onNavigateToSettings() }
+                        .clickable { if (!hasAnyBrain) onNavigateToSettings() }
                         .testTag("status_pill")
                 ) {
                     Row(
@@ -246,16 +263,10 @@ fun AssistantScreen(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(if (hasAnyApiKey) BmSuccess else BmAmber)
+                                .background(if (hasAnyBrain) BmSuccess else BmAmber)
                         )
                         Text(
-                            text = if (state.appData.keys.isNotEmpty()) {
-                                stringResource(R.string.status_online_key, activeKeyDisplayIndex)
-                            } else if (state.appData.groqApiKey.isNotBlank()) {
-                                "Groq Backup"
-                            } else {
-                                stringResource(R.string.status_no_key)
-                            },
+                            text = statusPillText,
                             style = MaterialTheme.typography.labelMedium,
                             color = BmOnSurface,
                             maxLines = 1
@@ -353,8 +364,8 @@ fun AssistantScreen(
             }
         }
 
-        // No-Key Onboarding Card
-        if (!hasAnyApiKey) {
+        // No-Key / No-Model Onboarding Card
+        if (!hasAnyBrain) {
             BmGlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -472,8 +483,12 @@ fun AssistantScreen(
         // Animated "BM is thinking..." Shimmer Pill
         AnimatedVisibility(visible = state.orbState == OrbState.THINKING) {
             ThinkingShimmerPill(
-                keyNumber = activeKeyDisplayIndex,
-                hasGeminiKeys = state.appData.keys.isNotEmpty(),
+                sourceTag = when {
+                    state.appData.aiRoutingMode == AiRoutingMode.LOCAL_FIRST && hasLocalModel -> "Local Gemma"
+                    state.appData.keys.isNotEmpty() -> "Key $activeKeyDisplayIndex"
+                    state.appData.groqApiKey.isNotBlank() -> "Groq"
+                    else -> "Offline Brain"
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 600.dp)
@@ -640,8 +655,7 @@ fun AssistantScreen(
 
 @Composable
 private fun ThinkingShimmerPill(
-    keyNumber: Int,
-    hasGeminiKeys: Boolean,
+    sourceTag: String,
     modifier: Modifier = Modifier
 ) {
     val transition = rememberInfiniteTransition(label = "thinking_shimmer")
@@ -654,7 +668,6 @@ private fun ThinkingShimmerPill(
         ),
         label = "thinking_alpha"
     )
-    val keyTag = if (hasGeminiKeys) "Key $keyNumber" else "Groq"
 
     Surface(
         modifier = modifier,
@@ -686,7 +699,7 @@ private fun ThinkingShimmerPill(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "BM is thinking… • $keyTag",
+                text = "BM is thinking… • $sourceTag",
                 style = MaterialTheme.typography.labelLarge,
                 color = BmOnSurface.copy(alpha = alpha)
             )

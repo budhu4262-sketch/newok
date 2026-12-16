@@ -43,6 +43,9 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -72,6 +75,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.MainTab
 import com.example.data.OrbState
 import com.example.ui.theme.BmOnPrimary
 import com.example.ui.theme.BmOnSurfaceVariant
@@ -82,13 +86,8 @@ import com.example.ui.theme.BmSuccess
 import com.example.ui.theme.BmSurfaceContainer
 import com.example.ui.theme.BmSurfaceContainerHigh
 
-const val ROUTE_BM = "bm"
-const val ROUTE_REMINDERS = "reminders"
-const val ROUTE_MEMORY = "memory"
-const val ROUTE_SETTINGS = "settings"
-
 data class BmNavDestination(
-    val route: String,
+    val tab: MainTab,
     val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
@@ -97,28 +96,28 @@ data class BmNavDestination(
 
 val bmNavDestinations = listOf(
     BmNavDestination(
-        route = ROUTE_BM,
+        tab = MainTab.BM,
         labelRes = R.string.nav_bm,
         selectedIcon = Icons.Filled.AutoAwesome,
         unselectedIcon = Icons.Outlined.AutoAwesome,
         testTag = "nav_bm"
     ),
     BmNavDestination(
-        route = ROUTE_REMINDERS,
+        tab = MainTab.REMINDERS,
         labelRes = R.string.nav_reminders,
         selectedIcon = Icons.Filled.NotificationsOff,
         unselectedIcon = Icons.Outlined.NotificationsOff,
         testTag = "nav_reminders"
     ),
     BmNavDestination(
-        route = ROUTE_MEMORY,
+        tab = MainTab.MEMORY,
         labelRes = R.string.nav_memory,
         selectedIcon = Icons.Filled.Psychology,
         unselectedIcon = Icons.Outlined.Psychology,
         testTag = "nav_memory"
     ),
     BmNavDestination(
-        route = ROUTE_SETTINGS,
+        tab = MainTab.SETTINGS,
         labelRes = R.string.nav_settings,
         selectedIcon = Icons.Filled.Tune,
         unselectedIcon = Icons.Outlined.Tune,
@@ -440,56 +439,51 @@ fun BmToggleSwitch(
 
 @Composable
 fun BmBottomNavBar(
-    currentRoute: String,
-    onSelectRoute: (String) -> Unit,
+    currentTab: MainTab,
+    onSelectTab: (MainTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = BmSurfaceContainer.copy(alpha = 0.96f)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(BmSurfaceContainer.copy(alpha = 0.98f))
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            HorizontalDivider(thickness = 1.dp, color = BmOutline)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                bmNavDestinations.forEach { dest ->
-                    val selected = currentRoute == dest.route
-                    val tint = if (selected) BmPrimary else BmOnSurfaceVariant
-                    val label = stringResource(dest.labelRes)
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable(
-                                role = Role.Tab,
-                                onClick = { onSelectRoute(dest.route) }
-                            )
-                            .padding(vertical = 4.dp)
-                            .testTag(dest.testTag),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
+        HorizontalDivider(thickness = 1.dp, color = BmOutline)
+        NavigationBar(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding(),
+            containerColor = BmSurfaceContainer.copy(alpha = 0.98f),
+            tonalElevation = 0.dp
+        ) {
+            bmNavDestinations.forEach { dest ->
+                val selected = currentTab == dest.tab
+                val label = stringResource(dest.labelRes)
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { onSelectTab(dest.tab) },
+                    modifier = Modifier.testTag(dest.testTag),
+                    icon = {
                         Icon(
                             imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                            contentDescription = label,
-                            tint = tint,
-                            modifier = Modifier.size(22.dp)
+                            contentDescription = label
                         )
+                    },
+                    label = {
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelSmall,
-                            color = tint,
                             maxLines = 1
                         )
-                    }
-                }
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = BmPrimary,
+                        selectedTextColor = BmPrimary,
+                        unselectedIconColor = BmOnSurfaceVariant,
+                        unselectedTextColor = BmOnSurfaceVariant,
+                        indicatorColor = BmSurfaceContainerHigh
+                    )
+                )
             }
         }
     }
@@ -497,8 +491,8 @@ fun BmBottomNavBar(
 
 @Composable
 fun BmSideNavigationRail(
-    currentRoute: String,
-    onSelectRoute: (String) -> Unit,
+    currentTab: MainTab,
+    onSelectTab: (MainTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     NavigationRail(
@@ -508,11 +502,11 @@ fun BmSideNavigationRail(
     ) {
         Spacer(modifier = Modifier.height(24.dp))
         bmNavDestinations.forEach { dest ->
-            val selected = currentRoute == dest.route
+            val selected = currentTab == dest.tab
             val label = stringResource(dest.labelRes)
             NavigationRailItem(
                 selected = selected,
-                onClick = { onSelectRoute(dest.route) },
+                onClick = { onSelectTab(dest.tab) },
                 modifier = Modifier.testTag(dest.testTag),
                 icon = {
                     Icon(

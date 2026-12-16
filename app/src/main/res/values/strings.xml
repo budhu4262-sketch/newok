@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">BM</string>
-    <string name="app_version_tag">v2.5</string>
-    <string name="accessibility_service_label">BM WhatsApp Auto-Send</string>
-    <string name="accessibility_service_description">Taps Send inside WhatsApp only during a 15-second window explicitly armed by BM voice or text commands.</string>
+    <string name="app_version_tag">v4.0</string>
+    <string name="accessibility_service_label">BM Smart Guard &amp; Auto-Send</string>
+    <string name="accessibility_service_description">Taps Send inside WhatsApp only when explicitly armed by BM, and guards Chrome against websites blocked in BM Web Guard without closing Chrome.</string>
 
     <!-- Bottom Navigation -->
     <string name="nav_bm">BM</string>
@@ -17,8 +17,8 @@
     <string name="orb_listening">Listening…</string>
     <string name="orb_thinking">Thinking…</string>
     <string name="orb_speaking">Speaking…</string>
-    <string name="onboarding_no_key_title">Add a Gemini API Key to activate BM</string>
-    <string name="onboarding_no_key_body">Paste your Gemini key in Settings (up to 10 rotating keys + optional Groq backup). Everything stays locally on your device.</string>
+    <string name="onboarding_no_key_title">Add a Gemini API Key or Import Offline Gemma</string>
+    <string name="onboarding_no_key_body">Paste a Gemini key in Settings (up to 10 rotating keys + Groq backup) OR import a local Gemma model for 100% offline brain.</string>
     <string name="onboarding_go_settings">Open Settings Vault</string>
     <string name="assistant_prompt_hint">Ask BM in Hinglish or English…</string>
     <string name="assistant_type_placeholder">Type command &amp; press Enter…</string>
@@ -51,10 +51,13 @@
     <string name="memory_empty">No personal facts saved yet. Tell BM in chat or add one above.</string>
     <string name="debug_log_title">API &amp; Action Debug Log</string>
     <string name="debug_log_empty">No API calls logged yet.</string>
+    <string name="web_guard_title">BM Web Guard (Blocked Websites)</string>
+    <string name="web_guard_subtitle">Keeps Chrome open — redirects only blocked domains &amp; subdomains</string>
+    <string name="web_guard_add_hint">Domain to block (e.g., instagram.com)</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
-    <string name="settings_subtitle">API Vault, Voice &amp; Permissions</string>
+    <string name="settings_subtitle">API Vault, Offline Brain, Voice &amp; Permissions</string>
     <string name="section_api_pool">Gemini API Key Pool</string>
     <string name="btn_add_key">Add Key</string>
     <string name="btn_test_active_key">Test Active Key</string>
@@ -63,6 +66,8 @@
     <string name="section_groq_backup">Optional Backup Provider (Groq)</string>
     <string name="section_voice_privacy">Voice &amp; Public Privacy Shield</string>
     <string name="section_permissions_hub">Permissions &amp; Reliability Hub</string>
+    <string name="section_offline_gemma">Inbuilt Offline AI (Gemma On-Device)</string>
+    <string name="section_wake_word">\"Hey BM\" Wake-Word Mode</string>
 
     <!-- v2 Upgrades -->
     <string name="qs_tile_label">Ask BM</string>

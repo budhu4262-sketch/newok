@@ -12,6 +12,7 @@ import android.provider.ContactsContract
 import androidx.core.content.ContextCompat
 import com.example.accessibility.BMAccessibilityService
 import com.example.accessibility.WhatsAppAutomationState
+import com.example.data.BlockedWebsitesStore
 import com.example.data.BmActionParams
 import com.example.data.BmActionType
 import com.example.data.ContactCandidate
@@ -36,6 +37,8 @@ sealed class ActionExecutionOutcome {
 }
 
 class ActionExecutor(private val context: Context) {
+
+    private val blockedWebsitesStore = BlockedWebsitesStore.getInstance(context)
 
     fun execute(
         action: BmActionType,
@@ -79,6 +82,10 @@ class ActionExecutor(private val context: Context) {
             BmActionType.WEB_SEARCH -> handleWebSearch(params.query)
 
             BmActionType.MAPS_NAVIGATE -> handleMapsNavigate(params.query)
+
+            BmActionType.BLOCK_WEBSITE -> handleBlockWebsite(params)
+
+            BmActionType.UNBLOCK_WEBSITE -> handleUnblockWebsite(params)
         }
     }
 
@@ -88,7 +95,11 @@ class ActionExecutor(private val context: Context) {
         candidate: ContactCandidate
     ): ActionExecutionOutcome {
         return when (action) {
-            BmActionType.CALL_CONTACT -> launchCallIntent(candidate.name, candidate.phoneNumber)
+            BmActionType.CALL_CONTACT -> launchCallByType(
+                displayName = candidate.name,
+                phone = candidate.phoneNumber,
+                callType = params.callType
+            )
             BmActionType.SEND_WHATSAPP -> launchWhatsAppIntent(
                 contactName = candidate.name,
                 phoneRaw = candidate.phoneNumber,
@@ -98,23 +109,81 @@ class ActionExecutor(private val context: Context) {
         }
     }
 
+    private fun handleBlockWebsite(params: BmActionParams): ActionExecutionOutcome {
+        val rawSite = params.domain
+            .ifBlank { params.query }
+            .ifBlank { params.appName }
+            .trim()
+        val added = blockedWebsitesStore.addBlockedWebsite(rawSite)
+        return if (added != null) {
+            ActionExecutionOutcome.Executed(
+                badge = "✓ Web Guard Blocked: ${added.domain}",
+                detail = "Chrome stays open; ${added.domain} redirects to Google"
+            )
+        } else {
+            ActionExecutionOutcome.Executed(
+                badge = "⚠ Valid domain missing",
+                detail = "Example: instagram.com"
+            )
+        }
+    }
+
+    private fun handleUnblockWebsite(params: BmActionParams): ActionExecutionOutcome {
+        val rawSite = params.domain
+            .ifBlank { params.query }
+            .ifBlank { params.appName }
+            .trim()
+        val durationMin = params.durationMinutes
+        if (rawSite.isBlank()) {
+            return ActionExecutionOutcome.Executed("⚠ Site name missing", "")
+        }
+        return if (durationMin > 0) {
+            val updated = blockedWebsitesStore.grantTempPass(rawSite, durationMin)
+            if (updated != null) {
+                ActionExecutionOutcome.Executed(
+                    badge = "✓ ${updated.domain} unlocked for ${durationMin}m",
+                    detail = "Temporary pass active"
+                )
+            } else {
+                ActionExecutionOutcome.Executed(
+                    badge = "⚠ Not in Web Guard: $rawSite",
+                    detail = ""
+                )
+            }
+        } else {
+            val removed = blockedWebsitesStore.removeBlockedWebsite(rawSite)
+            if (removed) {
+                ActionExecutionOutcome.Executed(
+                    badge = "✓ Web Guard Unblocked: $rawSite",
+                    detail = "Removed permanently"
+                )
+            } else {
+                ActionExecutionOutcome.Executed(
+                    badge = "⚠ Not in Web Guard: $rawSite",
+                    detail = ""
+                )
+            }
+        }
+    }
+
     private fun handleCallContact(
         params: BmActionParams,
         memoryFacts: List<MemoryFact>
     ): ActionExecutionOutcome {
         val target = params.contactName.trim()
+        val callType = params.callType.trim().uppercase(Locale.US).ifBlank { "SIM" }
         if (target.isBlank()) {
             return ActionExecutionOutcome.Executed("⚠ Missing contact", "No contact specified")
         }
 
         // Direct phone number passed
         if (target.count { it.isDigit() } >= 7) {
-            return launchCallIntent(target, target)
+            return launchCallByType(target, target, callType)
         }
 
         // Check memory nickname map first
         resolvePhoneFromMemory(target, memoryFacts)?.let { memPhone ->
-            return launchCallIntent(target, memPhone)
+            return launchCallByType(target, memPhone, callType)
         }
 
         if (!hasPermission(Manifest.permission.READ_CONTACTS)) {
@@ -131,13 +200,115 @@ class ActionExecutor(private val context: Context) {
                 badge = "⚠ Contact not found: $target",
                 detail = "No matching contact found"
             )
-            candidates.size == 1 -> launchCallIntent(candidates.first().name, candidates.first().phoneNumber)
+            candidates.size == 1 -> launchCallByType(
+                displayName = candidates.first().name,
+                phone = candidates.first().phoneNumber,
+                callType = callType
+            )
             else -> ActionExecutionOutcome.NeedsDisambiguation(
                 candidates = candidates.take(5),
                 actionType = BmActionType.CALL_CONTACT,
                 params = params,
                 badge = "Pick contact to call"
             )
+        }
+    }
+
+    private fun launchCallByType(
+        displayName: String,
+        phone: String,
+        callType: String
+    ): ActionExecutionOutcome {
+        val normalizedType = callType.trim().uppercase(Locale.US)
+        if (normalizedType == "WHATSAPP_VOICE" || normalizedType == "WHATSAPP_VIDEO") {
+            val mimeType = if (normalizedType == "WHATSAPP_VIDEO") {
+                MIME_WHATSAPP_VIDEO
+            } else {
+                MIME_WHATSAPP_VOICE
+            }
+            val dataId = findWhatsAppCallDataId(displayName, phone, mimeType)
+            if (dataId != null && isPackageInstalled("com.whatsapp")) {
+                val waIntent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(Uri.parse("content://com.android.contacts/data/$dataId"), mimeType)
+                    setPackage("com.whatsapp")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                try {
+                    context.startActivity(waIntent)
+                    val label = if (normalizedType == "WHATSAPP_VIDEO") {
+                        "✓ WhatsApp Video calling $displayName..."
+                    } else {
+                        "✓ WhatsApp Voice calling $displayName..."
+                    }
+                    return ActionExecutionOutcome.Executed(badge = label, detail = phone)
+                } catch (_: Exception) {
+                    // Fall through to SIM call per user confirmation
+                }
+            }
+            // Confirmed Decision 2: Fall back to regular SIM phone call when WhatsApp VoIP entry is absent
+            val simOutcome = launchCallIntent(displayName, phone)
+            return if (simOutcome is ActionExecutionOutcome.Executed && simOutcome.badge.startsWith("✓")) {
+                simOutcome.copy(
+                    badge = "${simOutcome.badge} (WhatsApp VoIP unavailable -> SIM)"
+                )
+            } else {
+                simOutcome
+            }
+        }
+        return launchCallIntent(displayName, phone)
+    }
+
+    private fun findWhatsAppCallDataId(
+        displayName: String,
+        phone: String,
+        mimeType: String
+    ): Long? {
+        if (!hasPermission(Manifest.permission.READ_CONTACTS)) return null
+        val targetDigits = phone.filter { it.isDigit() }.takeLast(10)
+        val cleanName = displayName.trim()
+
+        val projection = arrayOf(
+            ContactsContract.Data._ID,
+            ContactsContract.Data.DISPLAY_NAME,
+            ContactsContract.Data.DATA1,
+            ContactsContract.Data.DATA3
+        )
+        val selection = "${ContactsContract.Data.MIMETYPE} = ?"
+        val selectionArgs = arrayOf(mimeType)
+
+        return try {
+            context.contentResolver.query(
+                ContactsContract.Data.CONTENT_URI,
+                projection,
+                selection,
+                selectionArgs,
+                null
+            )?.use { cursor ->
+                val idIdx = cursor.getColumnIndex(ContactsContract.Data._ID)
+                val nameIdx = cursor.getColumnIndex(ContactsContract.Data.DISPLAY_NAME)
+                val data1Idx = cursor.getColumnIndex(ContactsContract.Data.DATA1)
+                var nameMatchId: Long? = null
+
+                while (cursor.moveToNext()) {
+                    if (idIdx < 0) continue
+                    val id = cursor.getLong(idIdx)
+                    val rowName = if (nameIdx >= 0) cursor.getString(nameIdx).orEmpty().trim() else ""
+                    val rowData1 = if (data1Idx >= 0) cursor.getString(data1Idx).orEmpty() else ""
+                    val rowDigits = rowData1.filter { it.isDigit() }.takeLast(10)
+
+                    if (targetDigits.length >= 7 && rowDigits == targetDigits) {
+                        return@use id
+                    }
+                    if (nameMatchId == null && cleanName.isNotBlank() &&
+                        rowName.equals(cleanName, ignoreCase = true)
+                    ) {
+                        nameMatchId = id
+                    }
+                }
+                nameMatchId
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -583,5 +754,10 @@ class ActionExecutor(private val context: Context) {
         } catch (_: Exception) {
             false
         }
+    }
+
+    companion object {
+        private const val MIME_WHATSAPP_VOICE = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call"
+        private const val MIME_WHATSAPP_VIDEO = "vnd.android.cursor.item/vnd.com.whatsapp.video.call"
     }
 }

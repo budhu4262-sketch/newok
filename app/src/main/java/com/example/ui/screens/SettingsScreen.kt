@@ -42,11 +42,14 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -54,8 +57,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -85,6 +91,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
+import com.example.ai.LocalEmbeddedLlmEngine
+import com.example.data.AiRoutingMode
 import com.example.data.ApiKeyEntry
 import com.example.data.BackupImportResult
 import com.example.data.KeyStatus
@@ -116,6 +124,10 @@ fun SettingsScreen(
     onUpdateModels: (primary: String, secondary: String, tertiary: String) -> Unit,
     onFetchModels: () -> Unit,
     onSaveGroqConfig: (key: String, model: String) -> Unit,
+    onImportGemmaModel: (Uri) -> Unit,
+    onDeleteGemmaModel: () -> Unit,
+    onSelectAiRoutingMode: (AiRoutingMode) -> Unit,
+    onToggleWakeWordMode: (Boolean) -> Unit,
     onToggleNaturalVoice: (Boolean) -> Unit,
     onToggleEarphonesOnly: (Boolean) -> Unit,
     onToggleConfirmSafety: (Boolean) -> Unit,
@@ -141,6 +153,17 @@ fun SettingsScreen(
 
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         onRefreshPermissions()
+    }
+    val wakeMicLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        onRefreshPermissions()
+        if (granted) {
+            onToggleWakeWordMode(true)
+        }
+    }
+    val modelPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            onImportGemmaModel(uri)
+        }
     }
     val contactsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         onRefreshPermissions()
@@ -199,6 +222,134 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = BmOnSurfaceVariant
                     )
+                }
+            }
+
+            // 0. Inbuilt Offline AI (Gemma On-Device)
+            item {
+                val modelStatus = state.localModelStatus
+                val statusLabel = when {
+                    modelStatus.isImporting -> "Importing Model…"
+                    modelStatus.isLoaded -> "Model Loaded • Ready Offline"
+                    modelStatus.hasModelFile ->
+                        "Model Ready (${LocalEmbeddedLlmEngine.formatSizeMb(modelStatus.modelSizeBytes)}) • Ready Offline"
+                    else -> "No Model Imported (~2.5 GB)"
+                }
+                val statusColor = when {
+                    modelStatus.isImporting -> BmPrimary
+                    modelStatus.hasModelFile -> BmSuccess
+                    else -> BmAmber
+                }
+
+                BmGlassCard(borderColor = BmSecondary.copy(alpha = 0.55f)) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Filled.Memory, contentDescription = null, tint = BmSecondary)
+                                Text(
+                                    text = stringResource(R.string.section_offline_gemma),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = BmOnSurface
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = statusColor.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, statusColor.copy(alpha = 0.5f))
+                        ) {
+                            Text(
+                                text = statusLabel,
+                                style = MonoSmallStyle,
+                                color = statusColor,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+
+                        if (modelStatus.isImporting) {
+                            LinearProgressIndicator(
+                                progress = { modelStatus.importProgress },
+                                color = BmPrimary,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(CircleShape)
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = { modelPickerLauncher.launch(arrayOf("*/*")) },
+                                enabled = !modelStatus.isImporting,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = BmSecondary,
+                                    contentColor = BmOnSurface
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("import_gemma_btn")
+                            ) {
+                                Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Import Model (.task / .bin)", maxLines = 1)
+                            }
+
+                            if (modelStatus.hasModelFile) {
+                                OutlinedButton(
+                                    onClick = onDeleteGemmaModel,
+                                    enabled = !modelStatus.isImporting,
+                                    border = BorderStroke(1.dp, BmError.copy(alpha = 0.6f)),
+                                    modifier = Modifier.testTag("delete_gemma_btn")
+                                ) {
+                                    Icon(Icons.Filled.DeleteOutline, contentDescription = "Delete Model File", tint = BmError)
+                                }
+                            }
+                        }
+
+                        Text(
+                            text = "AI Brain Routing Mode (Voice stays independent):",
+                            style = MonoSmallStyle,
+                            color = BmOnSurfaceVariant
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AiRoutingMode.entries.forEach { mode ->
+                                val selected = state.appData.aiRoutingMode == mode
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { onSelectAiRoutingMode(mode) },
+                                    label = {
+                                        Text(
+                                            text = mode.label,
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = BmPrimary.copy(alpha = 0.2f),
+                                        selectedLabelColor = BmPrimary
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("routing_mode_${mode.name.lowercase()}")
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -649,6 +800,52 @@ fun SettingsScreen(
                                 onCheckedChange = onToggleAutoListenAfterReply,
                                 contentDescriptionText = "Toggle Auto-Listen After BM Speaks",
                                 testTagName = "toggle_auto_listen"
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Mic,
+                                        contentDescription = null,
+                                        tint = if (state.wakeServiceRunning) BmSuccess else BmOnSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.section_wake_word),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = BmOnSurface
+                                    )
+                                }
+                                Text(
+                                    text = if (state.wakeServiceRunning) {
+                                        "Active offline: \"Hey BM\", \"OK BM\", \"Hello BM\", \"BM sun\""
+                                    } else {
+                                        "100% offline mic foreground listener (uses extra battery when ON)"
+                                    },
+                                    style = MonoSmallStyle,
+                                    color = if (state.wakeServiceRunning) BmSuccess else BmOnSurfaceVariant
+                                )
+                            }
+                            BmToggleSwitch(
+                                checked = state.appData.wakeWordEnabled,
+                                onCheckedChange = { enable ->
+                                    if (enable && !state.permissions.micGranted) {
+                                        wakeMicLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    } else {
+                                        onToggleWakeWordMode(enable)
+                                    }
+                                },
+                                contentDescriptionText = "Toggle Hey BM Wake-Word Mode",
+                                testTagName = "toggle_wake_word"
                             )
                         }
                     }

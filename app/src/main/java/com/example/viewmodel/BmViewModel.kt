@@ -5,11 +5,15 @@ import android.app.AlarmManager
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
@@ -19,10 +23,15 @@ import com.example.actions.ActionExecutionOutcome
 import com.example.actions.ActionExecutor
 import com.example.ai.BmAiEngine
 import com.example.ai.KeyTestResult
+import com.example.ai.LocalEmbeddedLlmEngine
+import com.example.ai.LocalModelStatus
 import com.example.ai.OfflineCommandRouter
 import com.example.ai.OfflineRouteOutcome
+import com.example.data.AiRoutingMode
 import com.example.data.ApiKeyEntry
 import com.example.data.BackupImportResult
+import com.example.data.BlockedWebsiteRule
+import com.example.data.BlockedWebsitesStore
 import com.example.data.BmActionParams
 import com.example.data.BmActionStep
 import com.example.data.BmActionType
@@ -33,6 +42,7 @@ import com.example.data.ChatMessage
 import com.example.data.ContactCandidate
 import com.example.data.DailySummaryInfo
 import com.example.data.DebugLogEntry
+import com.example.data.DeviceLiveContext
 import com.example.data.MemoryFact
 import com.example.data.OrbState
 import com.example.data.PendingSafetyConfirmation
@@ -41,7 +51,12 @@ import com.example.data.ReminderItem
 import com.example.data.ReminderRecurrence
 import com.example.reminders.ReminderScheduler
 import com.example.voice.AudioRouteMonitor
+import com.example.voice.BMWakeWordService
 import com.example.voice.VoiceManager
+import com.example.voice.WakeAudioCoordinator
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -78,7 +93,10 @@ data class BmUiState(
     val focusTotalSeconds: Int = 25 * 60,
     val focusRunning: Boolean = false,
     val pendingSafetyConfirmation: PendingSafetyConfirmation? = null,
-    val hapticPulseCounter: Int = 0
+    val hapticPulseCounter: Int = 0,
+    val blockedWebsites: List<BlockedWebsiteRule> = emptyList(),
+    val localModelStatus: LocalModelStatus = LocalModelStatus(),
+    val wakeServiceRunning: Boolean = false
 )
 
 class BmViewModel(
@@ -87,10 +105,19 @@ class BmViewModel(
 
     private val context = appContext.applicationContext
     private val store = BmLocalStore.getInstance(context)
+    private val blockedWebsitesStore = BlockedWebsitesStore.getInstance(context)
+    private val localLlmEngine = LocalEmbeddedLlmEngine.getInstance(context)
     private val aiEngine = BmAiEngine()
     private val actionExecutor = ActionExecutor(context)
 
-    private val _uiState = MutableStateFlow(BmUiState(appData = store.data.value))
+    private val _uiState = MutableStateFlow(
+        BmUiState(
+            appData = store.data.value,
+            blockedWebsites = blockedWebsitesStore.rules.value,
+            localModelStatus = localLlmEngine.status.value,
+            wakeServiceRunning = WakeAudioCoordinator.wakeServiceRunning.value
+        )
+    )
     val uiState: StateFlow<BmUiState> = _uiState.asStateFlow()
 
     private var focusTimerJob: Job? = null
@@ -134,7 +161,6 @@ class BmViewModel(
         onSpeechError = { err, isSilentTimeout ->
             val wasFollowUp = isAutoListenFollowUpSession
             isAutoListenFollowUpSession = false
-            // Never loop endlessly on auto-listen timeout
             if (wasFollowUp && isSilentTimeout) {
                 _uiState.update { it.copy(orbState = OrbState.IDLE, partialTranscript = "", voiceRmsNormalized = 0f) }
             } else {
@@ -175,9 +201,33 @@ class BmViewModel(
         }
 
         viewModelScope.launch {
+            blockedWebsitesStore.rules.collect { rules ->
+                _uiState.update { it.copy(blockedWebsites = rules) }
+            }
+        }
+
+        viewModelScope.launch {
+            localLlmEngine.status.collect { modelStatus ->
+                _uiState.update { it.copy(localModelStatus = modelStatus) }
+            }
+        }
+
+        viewModelScope.launch {
+            WakeAudioCoordinator.wakeServiceRunning.collect { running ->
+                _uiState.update { it.copy(wakeServiceRunning = running) }
+            }
+        }
+
+        viewModelScope.launch {
             AudioRouteMonitor.observeEarphonesConnected(context).collect { connected ->
                 _uiState.update { it.copy(earphonesConnected = connected) }
             }
+        }
+
+        if (store.data.value.wakeWordEnabled &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        ) {
+            BMWakeWordService.start(context)
         }
     }
 
@@ -203,6 +253,39 @@ class BmViewModel(
                 voiceManager.startListening()
             }
         }
+    }
+
+    private fun buildLiveContext(appData: BmAppData): DeviceLiveContext {
+        val dateStr = SimpleDateFormat("EEEE, dd MMM yyyy, HH:mm", Locale.US).format(Date())
+        var batteryPct = -1
+        var isCharging = false
+        try {
+            val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+            batteryPct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+            val batteryStatus = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            if (batteryStatus != null) {
+                if (batteryPct < 0) {
+                    val level = batteryStatus.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                    val scale = batteryStatus.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+                    if (level >= 0 && scale > 0) {
+                        batteryPct = (level * 100) / scale
+                    }
+                }
+                val status = batteryStatus.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                    status == BatteryManager.BATTERY_STATUS_FULL
+            }
+        } catch (_: Exception) {
+        }
+
+        return DeviceLiveContext(
+            dateTimeLabel = dateStr,
+            batteryPercent = batteryPct.coerceIn(-1, 100),
+            isCharging = isCharging,
+            waterToday = appData.waterGlassesToday,
+            waterGoal = appData.waterGoalGlasses,
+            blockedDomains = blockedWebsitesStore.activeBlockedDomains()
+        )
     }
 
     fun getDailySummary(): DailySummaryInfo =
@@ -340,7 +423,7 @@ class BmViewModel(
             current.copy(chatHistory = current.chatHistory + userMsg)
         }
 
-        // Handle Daily Summary ("Aaj ka plan bata" / "Daily summary") locally for exact real-time metrics
+        // Exact local Daily Summary check
         val localRoute = OfflineCommandRouter.parse(prompt)
         if (localRoute is OfflineRouteOutcome.DailySummary) {
             val summary = ReminderScheduler.computeDailySummary(snapshotBeforeCall)
@@ -361,46 +444,97 @@ class BmViewModel(
             return
         }
 
-        // If offline and local command matches, run immediately
-        if (!isDeviceOnline()) {
-            if (handleOfflineFallback(localRoute, prompt, reason = "No Internet")) return
+        val routingMode = snapshotBeforeCall.aiRoutingMode
+        val hasLocalModel = localLlmEngine.hasModelFile()
+        val isOnline = isDeviceOnline()
+        val hasCloudKey = snapshotBeforeCall.keys.isNotEmpty() || snapshotBeforeCall.groqApiKey.isNotBlank()
+
+        // Fast zero-latency offline routing if no local LLM and no cloud path available
+        if (!hasLocalModel && (!isOnline || !hasCloudKey)) {
+            if (handleOfflineFallback(localRoute, prompt, reason = if (!isOnline) "No Internet" else "No API Key")) {
+                return
+            }
         }
 
         _uiState.update { it.copy(orbState = OrbState.THINKING, bannerNotice = null) }
 
-        viewModelScope.launch {
-            val outcome = aiEngine.sendCommand(
-                userPrompt = prompt,
-                appData = snapshotBeforeCall,
-                onKeyRotated = { newIndex, keyLabel ->
-                    store.update { cur -> cur.copy(activeKeyIndex = newIndex) }
-                    _uiState.update { it.copy(bannerNotice = "Rotated to $keyLabel") }
-                }
-            )
+        val liveContext = buildLiveContext(snapshotBeforeCall)
+        val systemPrompt = aiEngine.buildJarvisSystemPrompt(snapshotBeforeCall.memoryFacts, liveContext)
 
-            val parsed = outcome.response
-            if (parsed == null) {
+        viewModelScope.launch {
+            val accumulatedLogs = mutableListOf<DebugLogEntry>()
+            var resolvedParsed: BmParsedResponse? = null
+            var updatedKeys = snapshotBeforeCall.keys
+            var newActiveKeyIdx = snapshotBeforeCall.activeKeyIndex
+            var lastErrorMsg: String? = null
+            var resolvedViaLocalGemma = false
+
+            // 1. LOCAL_FIRST tries on-device Gemma first
+            if (routingMode == AiRoutingMode.LOCAL_FIRST && hasLocalModel) {
+                val localResult = tryLocalGemma(systemPrompt, prompt)
+                accumulatedLogs.add(localResult.log)
+                if (localResult.parsed != null) {
+                    resolvedParsed = localResult.parsed
+                    resolvedViaLocalGemma = true
+                }
+            }
+
+            // 2. Try Cloud (Gemini multi-key pool -> Groq backup) if needed & online
+            if (resolvedParsed == null && isOnline && hasCloudKey) {
+                val cloudOutcome = aiEngine.sendCommand(
+                    userPrompt = prompt,
+                    appData = snapshotBeforeCall,
+                    liveContext = liveContext,
+                    onKeyRotated = { newIndex, keyLabel ->
+                        store.update { cur -> cur.copy(activeKeyIndex = newIndex) }
+                        _uiState.update { it.copy(bannerNotice = "Rotated to $keyLabel") }
+                    }
+                )
+                accumulatedLogs.addAll(cloudOutcome.logsToAppend)
+                updatedKeys = cloudOutcome.updatedKeys
+                newActiveKeyIdx = cloudOutcome.newActiveKeyIndex
+                lastErrorMsg = cloudOutcome.errorMessage
+                resolvedParsed = cloudOutcome.response
+            }
+
+            // 3. CLOUD_FIRST falls back to on-device Gemma if cloud failed or offline
+            if (resolvedParsed == null && routingMode == AiRoutingMode.CLOUD_FIRST && hasLocalModel) {
+                val localResult = tryLocalGemma(systemPrompt, prompt)
+                accumulatedLogs.add(localResult.log)
+                if (localResult.parsed != null) {
+                    resolvedParsed = localResult.parsed
+                    resolvedViaLocalGemma = true
+                }
+            }
+
+            // 4. Final fallback: OfflineCommandRouter
+            if (resolvedParsed == null) {
                 store.update { current ->
                     current.copy(
-                        keys = outcome.updatedKeys,
-                        activeKeyIndex = outcome.newActiveKeyIndex,
-                        debugLogs = current.debugLogs + outcome.logsToAppend
+                        keys = updatedKeys,
+                        activeKeyIndex = newActiveKeyIdx,
+                        debugLogs = current.debugLogs + accumulatedLogs
                     )
                 }
-                // Try offline command router fallback when all API keys fail
-                if (handleOfflineFallback(localRoute, prompt, reason = "API Fallback")) {
+                if (handleOfflineFallback(localRoute, prompt, reason = "Layer-4 Offline Fallback")) {
                     _uiState.update { it.copy(orbState = OrbState.IDLE) }
                     return@launch
                 }
 
-                val errText = outcome.errorMessage
-                    ?: "Kuch problem aa gayi, please retry."
+                val errText = lastErrorMsg ?: when {
+                    !isOnline && !hasLocalModel ->
+                        "Offline ho aur local Gemma model imported nahi hai. Settings mein Gemma model import karo ya internet on karo."
+                    !hasCloudKey && !hasLocalModel ->
+                        "Settings mein Gemini API key add karo ya offline Gemma model import karo."
+                    else ->
+                        "Saare AI layers busy ya fail ho gaye. Thodi der baad try karo."
+                }
                 val errMsg = ChatMessage(
                     id = UUID.randomUUID().toString(),
                     isUser = false,
                     text = errText,
-                    actionBadge = "⚠ API Error",
-                    actionBadges = listOf("⚠ API Error")
+                    actionBadge = "⚠ AI Unavailable",
+                    actionBadges = listOf("⚠ AI Unavailable")
                 )
                 store.update { current ->
                     current.copy(chatHistory = current.chatHistory + errMsg)
@@ -409,8 +543,69 @@ class BmViewModel(
                 return@launch
             }
 
-            processParsedAiResponse(parsed, outcome.updatedKeys, outcome.newActiveKeyIndex, outcome.logsToAppend)
+            processParsedAiResponse(
+                parsed = resolvedParsed,
+                updatedKeys = updatedKeys,
+                newActiveKeyIndex = newActiveKeyIdx,
+                logsToAppend = accumulatedLogs,
+                isOfflineFallback = resolvedViaLocalGemma && !isOnline,
+                isLocalGemmaOrigin = resolvedViaLocalGemma
+            )
         }
+    }
+
+    private data class LocalGemmaAttempt(
+        val parsed: BmParsedResponse?,
+        val log: DebugLogEntry
+    )
+
+    private suspend fun tryLocalGemma(
+        systemPrompt: String,
+        userPrompt: String
+    ): LocalGemmaAttempt {
+        val start = SystemClock.elapsedRealtime()
+        val result = localLlmEngine.generateJsonReply(systemPrompt, userPrompt)
+        val latency = (SystemClock.elapsedRealtime() - start).coerceAtLeast(1L)
+        return result.fold(
+            onSuccess = { raw ->
+                val parsed = aiEngine.parseStructuredJson(raw)
+                val note = if (parsed.thought.isNotBlank()) {
+                    "Thought: ${parsed.thought.take(90)}"
+                } else {
+                    "On-Device OK"
+                }
+                LocalGemmaAttempt(
+                    parsed = parsed,
+                    log = DebugLogEntry(
+                        id = UUID.randomUUID().toString(),
+                        timestampMs = System.currentTimeMillis(),
+                        provider = "LocalGemma",
+                        keyLabel = "On-Device",
+                        modelId = "gemma-task",
+                        httpCode = 200,
+                        latencyMs = latency,
+                        rotationNote = note,
+                        actionResult = "Parsed JSON"
+                    )
+                )
+            },
+            onFailure = { err ->
+                LocalGemmaAttempt(
+                    parsed = null,
+                    log = DebugLogEntry(
+                        id = UUID.randomUUID().toString(),
+                        timestampMs = System.currentTimeMillis(),
+                        provider = "LocalGemma",
+                        keyLabel = "On-Device",
+                        modelId = "gemma-task",
+                        httpCode = 0,
+                        latencyMs = latency,
+                        rotationNote = err.localizedMessage?.take(80) ?: "Inference error",
+                        actionResult = "Failed"
+                    )
+                )
+            }
+        )
     }
 
     private fun handleOfflineFallback(
@@ -462,7 +657,7 @@ class BmViewModel(
                     modelId = reason,
                     httpCode = 0,
                     latencyMs = 1L,
-                    rotationNote = "Zero-latency offline match",
+                    rotationNote = parsed.thought.ifBlank { "Zero-latency offline match" },
                     actionResult = parsed.action.name
                 )
                 processParsedAiResponse(
@@ -484,11 +679,14 @@ class BmViewModel(
         updatedKeys: List<ApiKeyEntry>,
         newActiveKeyIndex: Int,
         logsToAppend: List<DebugLogEntry>,
-        isOfflineFallback: Boolean = false
+        isOfflineFallback: Boolean = false,
+        isLocalGemmaOrigin: Boolean = false
     ) {
         val steps = parsed.effectiveSteps()
         val badges = mutableListOf<String>()
-        if (isOfflineFallback) {
+        if (isLocalGemmaOrigin) {
+            badges.add("On-Device Gemma")
+        } else if (isOfflineFallback) {
             badges.add("Offline Mode • Local Command")
         }
 
@@ -500,7 +698,6 @@ class BmViewModel(
         val safetyEnabled = store.data.value.confirmBeforeCallOrWhatsapp
         val memorySnapshot = store.data.value.memoryFacts
 
-        // Confirmed Decision 1: execute safe actions immediately; only Call/WhatsApp pauses in 3s countdown
         for (step in steps) {
             val isSafetyGated = safetyEnabled &&
                 (step.action == BmActionType.CALL_CONTACT || step.action == BmActionType.SEND_WHATSAPP)
@@ -512,7 +709,12 @@ class BmViewModel(
                     if (step.action == BmActionType.SEND_WHATSAPP) {
                         "⏳ Waiting 3s confirm for WhatsApp ($targetName)"
                     } else {
-                        "⏳ Waiting 3s confirm for Call ($targetName)"
+                        val label = when (step.params.callType.uppercase(Locale.US)) {
+                            "WHATSAPP_VIDEO" -> "WA Video Call"
+                            "WHATSAPP_VOICE" -> "WA Call"
+                            else -> "Call"
+                        }
+                        "⏳ Waiting 3s confirm for $label ($targetName)"
                     }
                 )
                 continue
@@ -546,9 +748,17 @@ class BmViewModel(
         val primaryBadge = badges.firstOrNull { it.startsWith("✓") || it.startsWith("⚠") || it.startsWith("⏳") }
             ?: badges.firstOrNull().orEmpty()
         val actionSummary = if (badges.isEmpty()) "Conversation only" else badges.joinToString(" | ")
+        val thoughtSuffix = if (parsed.thought.isNotBlank()) " | Thought: ${parsed.thought.take(90)}" else ""
 
         val enrichedLogs = if (logsToAppend.isNotEmpty()) {
-            val last = logsToAppend.last().copy(actionResult = actionSummary)
+            val last = logsToAppend.last().let { entry ->
+                val note = if (entry.rotationNote.startsWith("Thought:") || thoughtSuffix.isBlank()) {
+                    entry.rotationNote
+                } else {
+                    "${entry.rotationNote}$thoughtSuffix"
+                }
+                entry.copy(rotationNote = note, actionResult = actionSummary)
+            }
             logsToAppend.dropLast(1) + last
         } else {
             emptyList()
@@ -561,7 +771,7 @@ class BmViewModel(
             text = parsed.speak,
             actionBadge = primaryBadge,
             actionBadges = badges,
-            isOfflineFallback = isOfflineFallback,
+            isOfflineFallback = isOfflineFallback || isLocalGemmaOrigin,
             actionType = disambiguationAction,
             disambiguationContacts = disambiguationCandidates,
             pendingParams = disambiguationParams
@@ -596,7 +806,11 @@ class BmViewModel(
                 if (msgSnippet.isNotBlank()) "Sending WhatsApp to $targetName: \"$msgSnippet\""
                 else "Opening WhatsApp to $targetName"
             }
-            BmActionType.CALL_CONTACT -> "Calling $targetName"
+            BmActionType.CALL_CONTACT -> when (step.params.callType.uppercase(Locale.US)) {
+                "WHATSAPP_VIDEO" -> "WhatsApp Video calling $targetName"
+                "WHATSAPP_VOICE" -> "WhatsApp Voice calling $targetName"
+                else -> "Calling $targetName"
+            }
             else -> targetName
         }
 
@@ -748,6 +962,85 @@ class BmViewModel(
     fun clearChatHistory() {
         cancelSafetyCountdown(silent = true)
         store.update { it.copy(chatHistory = emptyList()) }
+    }
+
+    // =========================================================================
+    // Chrome Web Guard (Blocked Websites)
+    // =========================================================================
+
+    fun addBlockedWebsite(domain: String) {
+        blockedWebsitesStore.addBlockedWebsite(domain)
+        emitHapticPulse()
+    }
+
+    fun removeBlockedWebsite(domain: String) {
+        blockedWebsitesStore.removeBlockedWebsite(domain)
+    }
+
+    fun grantWebGuardTempPass(domain: String, minutes: Int = 10) {
+        blockedWebsitesStore.grantTempPass(domain, minutes)
+        emitHapticPulse()
+    }
+
+    // =========================================================================
+    // Offline Gemma Model & Routing + Wake Word Service
+    // =========================================================================
+
+    fun importLocalGemmaModel(uri: Uri) {
+        viewModelScope.launch {
+            val res = localLlmEngine.importModelFromUri(uri)
+            if (res.isSuccess) {
+                // Confirmed Decision 1: auto-switch to LOCAL_FIRST immediately after importing Gemma model
+                store.update { it.copy(aiRoutingMode = AiRoutingMode.LOCAL_FIRST) }
+                _uiState.update {
+                    it.copy(bannerNotice = "Gemma model imported! Switched to Local First (Offline Brain + Gemini Voice).")
+                }
+                emitHapticPulse()
+            } else {
+                _uiState.update {
+                    it.copy(bannerNotice = res.exceptionOrNull()?.localizedMessage ?: "Model import failed.")
+                }
+            }
+        }
+    }
+
+    fun deleteLocalGemmaModel() {
+        viewModelScope.launch {
+            localLlmEngine.deleteModel()
+            if (store.data.value.aiRoutingMode == AiRoutingMode.LOCAL_FIRST) {
+                store.update { it.copy(aiRoutingMode = AiRoutingMode.CLOUD_FIRST) }
+            }
+            _uiState.update { it.copy(bannerNotice = "Offline Gemma model deleted.") }
+        }
+    }
+
+    fun setAiRoutingMode(mode: AiRoutingMode) {
+        if (mode == AiRoutingMode.LOCAL_FIRST && !localLlmEngine.hasModelFile()) {
+            _uiState.update {
+                it.copy(bannerNotice = "Import a Gemma .task/.bin model first to use Local First mode.")
+            }
+            return
+        }
+        store.update { it.copy(aiRoutingMode = mode) }
+    }
+
+    fun toggleWakeWordMode(enabled: Boolean) {
+        if (enabled) {
+            val micGranted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!micGranted) {
+                store.update { it.copy(wakeWordEnabled = false) }
+                _uiState.update { it.copy(bannerNotice = "Grant Microphone permission first to enable 'Hey BM' wake mode.") }
+                return
+            }
+            store.update { it.copy(wakeWordEnabled = true) }
+            BMWakeWordService.start(context)
+        } else {
+            store.update { it.copy(wakeWordEnabled = false) }
+            BMWakeWordService.stop(context)
+        }
     }
 
     // =========================================================================

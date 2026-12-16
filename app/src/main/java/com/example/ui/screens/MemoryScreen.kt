@@ -26,7 +26,9 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -34,6 +36,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -78,10 +81,14 @@ fun MemoryScreen(
     onAddFact: (String) -> Unit,
     onUpdateFact: (id: String, text: String) -> Unit,
     onDeleteFact: (String) -> Unit,
+    onAddBlockedWebsite: (String) -> Unit,
+    onGrantWebGuardTempPass: (String) -> Unit,
+    onRemoveBlockedWebsite: (String) -> Unit,
     onClearDebugLogs: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var newFactInput by remember { mutableStateOf("") }
+    var newBlockedSiteInput by remember { mutableStateOf("") }
     var editingFact by remember { mutableStateOf<MemoryFact?>(null) }
     var debugExpanded by rememberSaveable { mutableStateOf(true) }
 
@@ -223,6 +230,156 @@ fun MemoryScreen(
                                     contentDescription = "Delete fact",
                                     tint = BmError
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // BM Web Guard (Blocked Websites on Chrome)
+            item {
+                Spacer(modifier = Modifier.height(6.dp))
+                BmGlassCard(borderColor = BmAmber.copy(alpha = 0.45f)) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Shield,
+                                contentDescription = null,
+                                tint = BmAmber
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.web_guard_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = BmOnSurface
+                                )
+                                Text(
+                                    text = stringResource(R.string.web_guard_subtitle),
+                                    style = MonoSmallStyle,
+                                    color = BmOnSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = newBlockedSiteInput,
+                                onValueChange = { newBlockedSiteInput = it },
+                                placeholder = {
+                                    Text(
+                                        text = stringResource(R.string.web_guard_add_hint),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = BmOnSurfaceVariant
+                                    )
+                                },
+                                singleLine = true,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = BmAmber,
+                                    unfocusedBorderColor = BmOutline
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("web_guard_add_input")
+                            )
+                            Button(
+                                onClick = {
+                                    if (newBlockedSiteInput.isNotBlank()) {
+                                        onAddBlockedWebsite(newBlockedSiteInput)
+                                        newBlockedSiteInput = ""
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = BmAmber,
+                                    contentColor = BmOnPrimary
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.testTag("web_guard_add_button")
+                            ) {
+                                Text("+ Add")
+                            }
+                        }
+
+                        if (state.blockedWebsites.isEmpty()) {
+                            Text(
+                                text = "No websites blocked yet. Add a domain above or say \"Block instagram.com\".",
+                                style = MonoSmallStyle,
+                                color = BmOnSurfaceVariant
+                            )
+                        } else {
+                            val now = System.currentTimeMillis()
+                            state.blockedWebsites.forEach { rule ->
+                                val hasPass = rule.tempUnlockUntilMillis > now
+                                val minsLeft = if (hasPass) {
+                                    ((rule.tempUnlockUntilMillis - now) / 60_000L).coerceAtLeast(1L)
+                                } else 0L
+
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = BmSurface,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (hasPass) BmSuccess.copy(alpha = 0.45f) else BmOutline
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Language,
+                                            contentDescription = null,
+                                            tint = if (hasPass) BmSuccess else BmAmber,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = rule.domain,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = BmOnSurface
+                                            )
+                                            Text(
+                                                text = if (hasPass) {
+                                                    "Temp Pass active (${minsLeft}m left)"
+                                                } else {
+                                                    "Blocked (incl. subdomains)"
+                                                },
+                                                style = MonoSmallStyle,
+                                                color = if (hasPass) BmSuccess else BmAmber
+                                            )
+                                        }
+                                        OutlinedButton(
+                                            onClick = { onGrantWebGuardTempPass(rule.domain) },
+                                            border = BorderStroke(1.dp, BmPrimary.copy(alpha = 0.5f)),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                        ) {
+                                            Text("+10m Pass", style = MonoSmallStyle, color = BmPrimary)
+                                        }
+                                        IconButton(onClick = { onRemoveBlockedWebsite(rule.domain) }) {
+                                            Icon(
+                                                imageVector = Icons.Filled.DeleteOutline,
+                                                contentDescription = "Remove ${rule.domain} from Web Guard",
+                                                tint = BmError
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

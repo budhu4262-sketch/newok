@@ -9,6 +9,7 @@ import com.example.data.BmAppData
 import com.example.data.BmParsedResponse
 import com.example.data.ChatMessage
 import com.example.data.DebugLogEntry
+import com.example.data.DeviceLiveContext
 import com.example.data.MemoryFact
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -66,6 +67,7 @@ class BmAiEngine {
     suspend fun sendCommand(
         userPrompt: String,
         appData: BmAppData,
+        liveContext: DeviceLiveContext? = null,
         onKeyRotated: (newIndex: Int, keyLabel: String) -> Unit
     ): AiEngineOutcome = withContext(Dispatchers.IO) {
         val nowMs = System.currentTimeMillis()
@@ -84,7 +86,7 @@ class BmAiEngine {
         ).map { it.trim() }.filter { it.isNotBlank() }.distinct()
             .ifEmpty { listOf("gemini-2.5-flash") }
 
-        val systemInstruction = buildSystemPrompt(appData.memoryFacts)
+        val systemInstruction = buildJarvisSystemPrompt(appData.memoryFacts, liveContext)
         val recentTurns = appData.chatHistory.takeLast(10)
 
         if (workingKeys.isNotEmpty()) {
@@ -609,8 +611,28 @@ class BmAiEngine {
         }
     }
 
-    private fun buildSystemPrompt(memoryFacts: List<MemoryFact>): String {
-        val dateStr = SimpleDateFormat("EEEE, dd MMM yyyy, HH:mm", Locale.US).format(Date())
+    fun buildJarvisSystemPrompt(
+        memoryFacts: List<MemoryFact>,
+        liveContext: DeviceLiveContext? = null
+    ): String {
+        val dateStr = liveContext?.dateTimeLabel
+            ?: SimpleDateFormat("EEEE, dd MMM yyyy, HH:mm", Locale.US).format(Date())
+        val batteryLine = if (liveContext != null && liveContext.batteryPercent >= 0) {
+            val chargeStr = if (liveContext.isCharging) "Charging" else "On battery"
+            "${liveContext.batteryPercent}% ($chargeStr)"
+        } else {
+            "Unknown"
+        }
+        val waterLine = if (liveContext != null) {
+            "${liveContext.waterToday}/${liveContext.waterGoal} glasses today"
+        } else {
+            "Unknown"
+        }
+        val blockedLine = if (liveContext != null && liveContext.blockedDomains.isNotEmpty()) {
+            liveContext.blockedDomains.joinToString(", ")
+        } else {
+            "None"
+        }
         val memorySection = if (memoryFacts.isEmpty()) {
             "None saved yet."
         } else {
@@ -618,21 +640,33 @@ class BmAiEngine {
         }
 
         return """
-You are BM, the user's ultra-capable personal AI assistant on their Android phone.
-Current Local Date/Time/Day: $dateStr
-Personal Memory About User:
+You are BM — the user's loyal, razor-sharp Jarvis-like personal AI and Android phone-control system.
+
+LIVE DEVICE CONTEXT:
+- Date / Time / Day: $dateStr
+- Battery: $batteryLine
+- Today's Water Intake: $waterLine
+- Chrome Web Guard Blocked Sites: $blockedLine
+- Personal Memory About User:
 $memorySection
 
-Personality: Smart, loyal, warm, crisp, and direct. Always reply in natural contemporary Hinglish (Roman script, NEVER Devanagari). Keep spoken replies short (1-2 punchy sentences) with zero lectures or fluff.
-You MUST ALWAYS return a valid JSON object (no markdown fences).
-For a single action, return "action" and "params". If the user asks for multiple tasks in one command, include an "actions" array with one object per step:
+JARVIS PERSONALITY & VOICE RULES:
+- Speak natural contemporary Hinglish (Roman script ONLY, NEVER Devanagari).
+- Keep "speak" crisp, punchy, and human (1-2 short sentences max). Zero lectures.
+- STRICTLY FORBIDDEN filler phrases: NEVER say "Sure!", "Certainly!", "Of course!", "How can I assist you?", "As an AI", or robotic disclaimers.
+- Use Live Device Context directly when helpful (e.g., remind water progress, battery state, or saved facts naturally).
+
+OUTPUT FORMAT (STRICT VALID JSON OBJECT ONLY — NO MARKDOWN FENCES):
 {
-  "speak": "Short natural Hinglish reply to speak/show",
-  "action": "NONE | CALL_CONTACT | SEND_WHATSAPP | OPEN_YOUTUBE | OPEN_APP | SET_REMINDER | SAVE_MEMORY | SET_ALARM | SET_TIMER | TOGGLE_FLASHLIGHT | WEB_SEARCH | MAPS_NAVIGATE",
+  "thought": "1 brief internal reasoning sentence (hidden from user, logged to debug only)",
+  "speak": "1-2 crisp Hinglish sentences to display and speak",
+  "action": "NONE | CALL_CONTACT | SEND_WHATSAPP | OPEN_YOUTUBE | OPEN_APP | SET_REMINDER | SAVE_MEMORY | SET_ALARM | SET_TIMER | TOGGLE_FLASHLIGHT | WEB_SEARCH | MAPS_NAVIGATE | BLOCK_WEBSITE | UNBLOCK_WEBSITE",
   "params": {
     "contact_name": "",
+    "call_type": "SIM | WHATSAPP_VOICE | WHATSAPP_VIDEO",
     "message": "",
     "query": "",
+    "domain": "",
     "app_name": "",
     "reminder_title": "",
     "reminder_category": "WATER | DIET | STUDY | CUSTOM",
@@ -656,8 +690,10 @@ For a single action, return "action" and "params". If the user asks for multiple
         if (p == null) return BmActionParams()
         return BmActionParams(
             contactName = p.optString("contact_name", "").trim(),
+            callType = p.optString("call_type", "SIM").trim().ifBlank { "SIM" },
             message = p.optString("message", "").trim(),
             query = p.optString("query", "").trim(),
+            domain = p.optString("domain", "").trim(),
             appName = p.optString("app_name", "").trim(),
             reminderTitle = p.optString("reminder_title", "").trim(),
             reminderCategory = p.optString("reminder_category", "CUSTOM").trim(),
@@ -687,6 +723,7 @@ For a single action, return "action" and "params". If the user asks for multiple
 
         return try {
             val obj = JSONObject(jsonCandidate)
+            val thought = obj.optString("thought", "").trim()
             val speak = obj.optString("speak", "").trim().ifBlank { "Done." }
             val action = BmActionType.fromRaw(obj.optString("action"))
             val params = parseParamsObj(obj.optJSONObject("params"))
@@ -709,6 +746,7 @@ For a single action, return "action" and "params". If the user asks for multiple
             }
 
             BmParsedResponse(
+                thought = thought,
                 speak = speak,
                 action = action,
                 params = params,
@@ -716,6 +754,7 @@ For a single action, return "action" and "params". If the user asks for multiple
             )
         } catch (_: Exception) {
             BmParsedResponse(
+                thought = "",
                 speak = stripped.ifBlank { "Done." },
                 action = BmActionType.NONE
             )
