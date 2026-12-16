@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.ai.BmAiEngine
+import com.example.ai.LocalEmbeddedLlmEngine
 import com.example.ai.OfflineCommandRouter
 import com.example.ai.OfflineRouteOutcome
 import com.example.data.AiRoutingMode
@@ -204,5 +205,23 @@ class ExampleUnitTest {
         assertEquals(1, summary.activeStudyCount)
         assertTrue(summary.nextReminderTitle != null)
         assertTrue(summary.nextReminderCountdown != null)
+    }
+
+    @Test
+    fun `gemma 4 thinking tag stripper removes reasoning blocks and preserves json`() {
+        val rawPipe = """
+            <|think|>User wants to call Papa on WhatsApp video.<|end_thought|>
+            {"thought":"WA video call","speak":"Papa ko call laga rahi hoon.","action":"CALL_CONTACT"}
+        """.trimIndent()
+        val strippedPipe = LocalEmbeddedLlmEngine.stripThinkingTags(rawPipe)
+        assertTrue(strippedPipe.startsWith("{"))
+        assertTrue(!strippedPipe.contains("<|think|>"))
+
+        val rawXml = "<thought>Internal check</thought>\n{\"speak\":\"Done\"}"
+        val strippedXml = LocalEmbeddedLlmEngine.stripThinkingTags(rawXml)
+        assertEquals("{\"speak\":\"Done\"}", strippedXml)
+
+        assertEquals("bm_gemma4_model.litertlm", LocalEmbeddedLlmEngine.MODEL_FILENAME)
+        assertEquals(false, BmAppData().localLlmUseGpu)
     }
 }

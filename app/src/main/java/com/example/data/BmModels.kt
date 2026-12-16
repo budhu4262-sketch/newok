@@ -256,6 +256,7 @@ data class BmAppData(
     val groqApiKey: String = "",
     val groqModel: String = "llama-3.3-70b-versatile",
     val aiRoutingMode: AiRoutingMode = AiRoutingMode.CLOUD_FIRST,
+    val localLlmUseGpu: Boolean = false,
     val wakeWordEnabled: Boolean = false,
     val geminiNaturalVoiceEnabled: Boolean = false,
     val earphonesOnlyEnabled: Boolean = true,

@@ -705,8 +705,21 @@ OUTPUT FORMAT (STRICT VALID JSON OBJECT ONLY — NO MARKDOWN FENCES):
         )
     }
 
+    fun stripGemmaThinkingTags(raw: String): String {
+        var cleaned = raw
+            .replace(Regex("<\\|think\\|>.*?<\\|end_thought\\|>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), "")
+            .replace(Regex("<\\|thought\\|>.*?<\\|end_thought\\|>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), "")
+            .replace(Regex("<thought>.*?</thought>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), "")
+            .replace(Regex("<think>.*?</think>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), "")
+        val endThoughtIdx = cleaned.indexOf("<|end_thought|>", ignoreCase = true)
+        if (endThoughtIdx >= 0) {
+            cleaned = cleaned.substring(endThoughtIdx + "<|end_thought|>".length)
+        }
+        return cleaned.trim()
+    }
+
     fun parseStructuredJson(raw: String): BmParsedResponse {
-        val stripped = raw.trim()
+        val stripped = stripGemmaThinkingTags(raw)
             .removePrefix("```json")
             .removePrefix("```JSON")
             .removePrefix("```")

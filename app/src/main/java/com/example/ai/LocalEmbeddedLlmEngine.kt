@@ -3,11 +3,18 @@ package com.example.ai
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import com.google.mediapipe.tasks.genai.llminference.LlmInference
-import com.google.mediapipe.tasks.genai.llminference.LlmInferenceSession
+import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.SamplerConfig
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Locale
+import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,9 +36,16 @@ class LocalEmbeddedLlmEngine private constructor(context: Context) {
     private val appContext = context.applicationContext
     private val modelsDir = File(appContext.filesDir, "models")
     private val modelFile = File(modelsDir, MODEL_FILENAME)
+    private val legacyTaskModelFile = File(modelsDir, LEGACY_TASK_FILENAME)
 
+    private val llmExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "bm-litertlm-engine").apply { isDaemon = true }
+    }
+    private val llmDispatcher = llmExecutor.asCoroutineDispatcher()
     private val engineMutex = Mutex()
-    private var llmInference: LlmInference? = null
+
+    private var engine: Engine? = null
+    private var loadedUseGpu: Boolean? = null
 
     private val _status = MutableStateFlow(readDiskStatus())
     val status: StateFlow<LocalModelStatus> = _status.asStateFlow()
@@ -39,7 +53,7 @@ class LocalEmbeddedLlmEngine private constructor(context: Context) {
     fun hasModelFile(): Boolean = modelFile.exists() && modelFile.length() > 1024L
 
     private fun readDiskStatus(
-        isLoaded: Boolean = llmInference != null,
+        isLoaded: Boolean = engine != null,
         isImporting: Boolean = false,
         importProgress: Float = 0f,
         note: String = ""
@@ -69,7 +83,7 @@ class LocalEmbeddedLlmEngine private constructor(context: Context) {
                 isLoaded = false,
                 isImporting = true,
                 importProgress = 0f,
-                note = "Importing Gemma model..."
+                note = "Importing Gemma 4 (.litertlm) model..."
             )
 
             var copiedBytes = 0L
@@ -100,7 +114,7 @@ class LocalEmbeddedLlmEngine private constructor(context: Context) {
 
             if (copiedBytes < 1024L) {
                 tempFile.delete()
-                _status.value = readDiskStatus(note = "Selected file is too small to be a Gemma model.")
+                _status.value = readDiskStatus(note = "Selected file is too small to be a Gemma 4 (.litertlm) model.")
                 return@withContext Result.failure(IllegalArgumentException("Invalid model file"))
             }
 
@@ -109,12 +123,15 @@ class LocalEmbeddedLlmEngine private constructor(context: Context) {
                 tempFile.copyTo(modelFile, overwrite = true)
                 tempFile.delete()
             }
+            if (legacyTaskModelFile.exists()) {
+                legacyTaskModelFile.delete()
+            }
 
             _status.value = readDiskStatus(
                 isLoaded = false,
                 isImporting = false,
                 importProgress = 1f,
-                note = "Imported (${formatSizeMb(modelFile.length())}) • Ready Offline"
+                note = "Imported (${formatSizeMb(modelFile.length())}) • Gemma 4 Ready Offline"
             )
             Result.success(modelFile.length())
         } catch (e: Exception) {
@@ -130,61 +147,75 @@ class LocalEmbeddedLlmEngine private constructor(context: Context) {
 
     suspend fun deleteModel(): Boolean = withContext(Dispatchers.IO) {
         unloadModel()
-        val deleted = if (modelFile.exists()) modelFile.delete() else true
-        _status.value = readDiskStatus(isLoaded = false, note = if (deleted) "Model file deleted." else "")
-        deleted
+        val deletedMain = if (modelFile.exists()) modelFile.delete() else true
+        if (legacyTaskModelFile.exists()) legacyTaskModelFile.delete()
+        _status.value = readDiskStatus(
+            isLoaded = false,
+            note = if (deletedMain) "Gemma 4 model file deleted." else ""
+        )
+        deletedMain
     }
 
     suspend fun unloadModel() {
-        engineMutex.withLock {
-            try {
-                llmInference?.close()
-            } catch (_: Exception) {
-            } finally {
-                llmInference = null
+        withContext(llmDispatcher) {
+            engineMutex.withLock {
+                closeActiveEngineLocked()
                 _status.value = readDiskStatus(isLoaded = false)
+            }
+        }
+    }
+
+    private fun closeActiveEngineLocked() {
+        val current = engine
+        engine = null
+        loadedUseGpu = null
+        if (current != null) {
+            try {
+                current.close()
+            } catch (_: Exception) {
             }
         }
     }
 
     suspend fun generateJsonReply(
         systemPrompt: String,
-        userMessage: String
-    ): Result<String> = withContext(Dispatchers.IO) {
+        userMessage: String,
+        useGpu: Boolean = false
+    ): Result<String> = withContext(llmDispatcher) {
         if (!hasModelFile()) {
-            return@withContext Result.failure(IllegalStateException("No offline Gemma model imported"))
+            return@withContext Result.failure(IllegalStateException("No offline Gemma 4 (.litertlm) model imported"))
         }
 
         engineMutex.withLock {
             try {
-                val engine = llmInference ?: createEngine().also {
-                    llmInference = it
-                    _status.value = readDiskStatus(isLoaded = true, note = "Model Loaded • Ready Offline")
+                if (engine != null && loadedUseGpu != useGpu) {
+                    closeActiveEngineLocked()
                 }
 
-                // Format prompt using Gemma instruction turn markers for deterministic JSON output
-                val prompt = buildString {
-                    append("<start_of_turn>user\n")
-                    append(systemPrompt)
-                    append("\n\nUser Command: ")
-                    append(userMessage)
-                    append("\nRespond ONLY with the valid JSON object.<end_of_turn>\n")
-                    append("<start_of_turn>model\n")
+                val activeEngine = engine ?: initializeEngineLocked(useGpu).also {
+                    engine = it
+                    loadedUseGpu = useGpu
+                    val backendTag = if (useGpu) "GPU" else "CPU"
+                    _status.value = readDiskStatus(
+                        isLoaded = true,
+                        note = "Gemma 4 Loaded ($backendTag) • Ready Offline"
+                    )
                 }
 
-                val sessionOptions = LlmInferenceSession.LlmInferenceSessionOptions.builder()
-                    .setTopK(40)
-                    .setTemperature(0.35f)
-                    .build()
+                val convConfig = ConversationConfig(
+                    systemInstruction = Contents.of(systemPrompt),
+                    samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.35)
+                )
 
-                val response = LlmInferenceSession.createFromOptions(engine, sessionOptions).use { session ->
-                    session.addQueryChunk(prompt)
-                    session.generateResponse().orEmpty().trim()
+                val rawReply = activeEngine.createConversation(convConfig).use { conversation ->
+                    conversation.sendMessage(userMessage).toString()
                 }
-                if (response.isBlank()) {
-                    Result.failure(IllegalStateException("Gemma returned an empty response"))
+
+                val cleaned = stripThinkingTags(rawReply)
+                if (cleaned.isBlank()) {
+                    Result.failure(IllegalStateException("Gemma 4 returned an empty response"))
                 } else {
-                    Result.success(response)
+                    Result.success(cleaned)
                 }
             } catch (t: Throwable) {
                 Result.failure(t)
@@ -192,13 +223,15 @@ class LocalEmbeddedLlmEngine private constructor(context: Context) {
         }
     }
 
-    private fun createEngine(): LlmInference {
-        val options = LlmInference.LlmInferenceOptions.builder()
-            .setModelPath(modelFile.absolutePath)
-            .setMaxTokens(1024)
-            .setMaxTopK(40)
-            .build()
-        return LlmInference.createFromOptions(appContext, options)
+    private fun initializeEngineLocked(useGpu: Boolean): Engine {
+        val config = EngineConfig(
+            modelPath = modelFile.absolutePath,
+            backend = if (useGpu) Backend.GPU() else Backend.CPU()
+        )
+        val newEngine = Engine(config)
+        // Only assign to `engine` after initialize() succeeds; never call close() if initialize() throws.
+        newEngine.initialize()
+        return newEngine
     }
 
     private fun queryFileSize(uri: Uri): Long {
@@ -213,7 +246,38 @@ class LocalEmbeddedLlmEngine private constructor(context: Context) {
     }
 
     companion object {
-        private const val MODEL_FILENAME = "bm_offline_model.task"
+        const val MODEL_FILENAME = "bm_gemma4_model.litertlm"
+        private const val LEGACY_TASK_FILENAME = "bm_offline_model.task"
+
+        private val THINK_BLOCK_REGEX = Regex(
+            "<\\|think\\|>.*?<\\|end_thought\\|>",
+            setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
+        )
+        private val THOUGHT_PIPE_BLOCK_REGEX = Regex(
+            "<\\|thought\\|>.*?<\\|end_thought\\|>",
+            setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
+        )
+        private val THOUGHT_XML_REGEX = Regex(
+            "<thought>.*?</thought>",
+            setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
+        )
+        private val THINK_XML_REGEX = Regex(
+            "<think>.*?</think>",
+            setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
+        )
+
+        fun stripThinkingTags(raw: String): String {
+            var cleaned = raw
+                .replace(THINK_BLOCK_REGEX, "")
+                .replace(THOUGHT_PIPE_BLOCK_REGEX, "")
+                .replace(THOUGHT_XML_REGEX, "")
+                .replace(THINK_XML_REGEX, "")
+            val endThoughtIdx = cleaned.indexOf("<|end_thought|>", ignoreCase = true)
+            if (endThoughtIdx >= 0) {
+                cleaned = cleaned.substring(endThoughtIdx + "<|end_thought|>".length)
+            }
+            return cleaned.trim()
+        }
 
         @Volatile
         private var instance: LocalEmbeddedLlmEngine? = null
@@ -228,10 +292,10 @@ class LocalEmbeddedLlmEngine private constructor(context: Context) {
             if (bytes <= 0L) return "0 MB"
             val gb = bytes / (1024.0 * 1024.0 * 1024.0)
             return if (gb >= 1.0) {
-                String.format(java.util.Locale.US, "%.2f GB", gb)
+                String.format(Locale.US, "%.2f GB", gb)
             } else {
                 val mb = bytes / (1024.0 * 1024.0)
-                String.format(java.util.Locale.US, "%.0f MB", mb)
+                String.format(Locale.US, "%.0f MB", mb)
             }
         }
     }

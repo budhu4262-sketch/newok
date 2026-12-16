@@ -144,6 +144,7 @@ class BmLocalStore(context: Context) {
                 groqModel = obj.optString("groqModel", "llama-3.3-70b-versatile")
                     .ifBlank { "llama-3.3-70b-versatile" },
                 aiRoutingMode = AiRoutingMode.fromRaw(obj.optString("aiRoutingMode")),
+                localLlmUseGpu = obj.optBoolean("localLlmUseGpu", false),
                 wakeWordEnabled = obj.optBoolean("wakeWordEnabled", false),
                 geminiNaturalVoiceEnabled = obj.optBoolean("geminiNaturalVoiceEnabled", false),
                 earphonesOnlyEnabled = obj.optBoolean("earphonesOnlyEnabled", true),
@@ -202,6 +203,7 @@ class BmLocalStore(context: Context) {
             put("availableModels", JSONArray(current.availableModels))
             put("groqModel", current.groqModel)
             put("aiRoutingMode", current.aiRoutingMode.name)
+            put("localLlmUseGpu", current.localLlmUseGpu)
             put("wakeWordEnabled", current.wakeWordEnabled)
             put("geminiNaturalVoiceEnabled", current.geminiNaturalVoiceEnabled)
             put("earphonesOnlyEnabled", current.earphonesOnlyEnabled)
@@ -290,6 +292,9 @@ class BmLocalStore(context: Context) {
                     aiRoutingMode = if (obj.has("aiRoutingMode")) {
                         AiRoutingMode.fromRaw(obj.optString("aiRoutingMode"))
                     } else current.aiRoutingMode,
+                    localLlmUseGpu = if (obj.has("localLlmUseGpu")) {
+                        obj.optBoolean("localLlmUseGpu", current.localLlmUseGpu)
+                    } else current.localLlmUseGpu,
                     wakeWordEnabled = if (obj.has("wakeWordEnabled")) {
                         obj.optBoolean("wakeWordEnabled", current.wakeWordEnabled)
                     } else current.wakeWordEnabled,
@@ -333,6 +338,7 @@ class BmLocalStore(context: Context) {
             put("groqApiKey", data.groqApiKey)
             put("groqModel", data.groqModel)
             put("aiRoutingMode", data.aiRoutingMode.name)
+            put("localLlmUseGpu", data.localLlmUseGpu)
             put("wakeWordEnabled", data.wakeWordEnabled)
             put("geminiNaturalVoiceEnabled", data.geminiNaturalVoiceEnabled)
             put("earphonesOnlyEnabled", data.earphonesOnlyEnabled)

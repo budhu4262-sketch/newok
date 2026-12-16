@@ -563,8 +563,9 @@ class BmViewModel(
         systemPrompt: String,
         userPrompt: String
     ): LocalGemmaAttempt {
+        val useGpu = store.data.value.localLlmUseGpu
         val start = SystemClock.elapsedRealtime()
-        val result = localLlmEngine.generateJsonReply(systemPrompt, userPrompt)
+        val result = localLlmEngine.generateJsonReply(systemPrompt, userPrompt, useGpu = useGpu)
         val latency = (SystemClock.elapsedRealtime() - start).coerceAtLeast(1L)
         return result.fold(
             onSuccess = { raw ->
@@ -572,7 +573,7 @@ class BmViewModel(
                 val note = if (parsed.thought.isNotBlank()) {
                     "Thought: ${parsed.thought.take(90)}"
                 } else {
-                    "On-Device OK"
+                    if (useGpu) "On-Device GPU OK" else "On-Device CPU OK"
                 }
                 LocalGemmaAttempt(
                     parsed = parsed,
@@ -580,8 +581,8 @@ class BmViewModel(
                         id = UUID.randomUUID().toString(),
                         timestampMs = System.currentTimeMillis(),
                         provider = "LocalGemma",
-                        keyLabel = "On-Device",
-                        modelId = "gemma-task",
+                        keyLabel = if (useGpu) "On-Device GPU" else "On-Device CPU",
+                        modelId = "gemma-4-litertlm",
                         httpCode = 200,
                         latencyMs = latency,
                         rotationNote = note,
@@ -596,8 +597,8 @@ class BmViewModel(
                         id = UUID.randomUUID().toString(),
                         timestampMs = System.currentTimeMillis(),
                         provider = "LocalGemma",
-                        keyLabel = "On-Device",
-                        modelId = "gemma-task",
+                        keyLabel = if (useGpu) "On-Device GPU" else "On-Device CPU",
+                        modelId = "gemma-4-litertlm",
                         httpCode = 0,
                         latencyMs = latency,
                         rotationNote = err.localizedMessage?.take(80) ?: "Inference error",
@@ -993,7 +994,7 @@ class BmViewModel(
                 // Confirmed Decision 1: auto-switch to LOCAL_FIRST immediately after importing Gemma model
                 store.update { it.copy(aiRoutingMode = AiRoutingMode.LOCAL_FIRST) }
                 _uiState.update {
-                    it.copy(bannerNotice = "Gemma model imported! Switched to Local First (Offline Brain + Gemini Voice).")
+                    it.copy(bannerNotice = "Gemma 4 (.litertlm) imported! Switched to Local First (Offline Brain + Gemini Voice).")
                 }
                 emitHapticPulse()
             } else {
@@ -1010,18 +1011,25 @@ class BmViewModel(
             if (store.data.value.aiRoutingMode == AiRoutingMode.LOCAL_FIRST) {
                 store.update { it.copy(aiRoutingMode = AiRoutingMode.CLOUD_FIRST) }
             }
-            _uiState.update { it.copy(bannerNotice = "Offline Gemma model deleted.") }
+            _uiState.update { it.copy(bannerNotice = "Offline Gemma 4 model deleted.") }
         }
     }
 
     fun setAiRoutingMode(mode: AiRoutingMode) {
         if (mode == AiRoutingMode.LOCAL_FIRST && !localLlmEngine.hasModelFile()) {
             _uiState.update {
-                it.copy(bannerNotice = "Import a Gemma .task/.bin model first to use Local First mode.")
+                it.copy(bannerNotice = "Import a Gemma 4 (.litertlm) model first to use Local First mode.")
             }
             return
         }
         store.update { it.copy(aiRoutingMode = mode) }
+    }
+
+    fun toggleLocalGemmaGpu(enabled: Boolean) {
+        store.update { it.copy(localLlmUseGpu = enabled) }
+        viewModelScope.launch {
+            localLlmEngine.unloadModel()
+        }
     }
 
     fun toggleWakeWordMode(enabled: Boolean) {

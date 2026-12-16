@@ -127,6 +127,7 @@ fun SettingsScreen(
     onImportGemmaModel: (Uri) -> Unit,
     onDeleteGemmaModel: () -> Unit,
     onSelectAiRoutingMode: (AiRoutingMode) -> Unit,
+    onToggleLocalGemmaGpu: (Boolean) -> Unit,
     onToggleWakeWordMode: (Boolean) -> Unit,
     onToggleNaturalVoice: (Boolean) -> Unit,
     onToggleEarphonesOnly: (Boolean) -> Unit,
@@ -229,11 +230,11 @@ fun SettingsScreen(
             item {
                 val modelStatus = state.localModelStatus
                 val statusLabel = when {
-                    modelStatus.isImporting -> "Importing Model…"
-                    modelStatus.isLoaded -> "Model Loaded • Ready Offline"
+                    modelStatus.isImporting -> "Importing Gemma 4 Model…"
+                    modelStatus.isLoaded -> "Gemma 4 Loaded • Ready Offline"
                     modelStatus.hasModelFile ->
-                        "Model Ready (${LocalEmbeddedLlmEngine.formatSizeMb(modelStatus.modelSizeBytes)}) • Ready Offline"
-                    else -> "No Model Imported (~2.5 GB)"
+                        "Gemma 4 Ready (${LocalEmbeddedLlmEngine.formatSizeMb(modelStatus.modelSizeBytes)}) • Ready Offline"
+                    else -> "No .litertlm Model Imported"
                 }
                 val statusColor = when {
                     modelStatus.isImporting -> BmPrimary
@@ -306,7 +307,7 @@ fun SettingsScreen(
                             ) {
                                 Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Import Model (.task / .bin)", maxLines = 1)
+                                Text("Import Gemma 4 Model (.litertlm)", maxLines = 1)
                             }
 
                             if (modelStatus.hasModelFile) {
@@ -319,6 +320,35 @@ fun SettingsScreen(
                                     Icon(Icons.Filled.DeleteOutline, contentDescription = "Delete Model File", tint = BmError)
                                 }
                             }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Use GPU Acceleration (Experimental)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = BmOnSurface
+                                )
+                                Text(
+                                    text = if (state.appData.localLlmUseGpu) {
+                                        "Backend: GPU (OpenCL) • Faster on supported GPUs"
+                                    } else {
+                                        "Backend: CPU (Default) • Most stable across devices"
+                                    },
+                                    style = MonoSmallStyle,
+                                    color = BmOnSurfaceVariant
+                                )
+                            }
+                            BmToggleSwitch(
+                                checked = state.appData.localLlmUseGpu,
+                                onCheckedChange = onToggleLocalGemmaGpu,
+                                contentDescriptionText = "Toggle GPU Acceleration",
+                                testTagName = "toggle_gemma_gpu"
+                            )
                         }
 
                         Text(

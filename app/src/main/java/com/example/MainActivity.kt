@@ -245,6 +245,7 @@ private fun BmTabContent(
             onImportGemmaModel = bmViewModel::importLocalGemmaModel,
             onDeleteGemmaModel = bmViewModel::deleteLocalGemmaModel,
             onSelectAiRoutingMode = bmViewModel::setAiRoutingMode,
+            onToggleLocalGemmaGpu = bmViewModel::toggleLocalGemmaGpu,
             onToggleWakeWordMode = bmViewModel::toggleWakeWordMode,
             onToggleNaturalVoice = bmViewModel::toggleGeminiNaturalVoice,
             onToggleEarphonesOnly = bmViewModel::toggleEarphonesOnly,

@@ -18,7 +18,7 @@
     <string name="orb_thinking">Thinking…</string>
     <string name="orb_speaking">Speaking…</string>
     <string name="onboarding_no_key_title">Add a Gemini API Key or Import Offline Gemma</string>
-    <string name="onboarding_no_key_body">Paste a Gemini key in Settings (up to 10 rotating keys + Groq backup) OR import a local Gemma model for 100% offline brain.</string>
+    <string name="onboarding_no_key_body">Paste a Gemini key in Settings (up to 10 rotating keys + Groq backup) OR import a local Gemma 4 (.litertlm) model for 100% offline brain.</string>
     <string name="onboarding_go_settings">Open Settings Vault</string>
     <string name="assistant_prompt_hint">Ask BM in Hinglish or English…</string>
     <string name="assistant_type_placeholder">Type command &amp; press Enter…</string>
@@ -66,7 +66,7 @@
     <string name="section_groq_backup">Optional Backup Provider (Groq)</string>
     <string name="section_voice_privacy">Voice &amp; Public Privacy Shield</string>
     <string name="section_permissions_hub">Permissions &amp; Reliability Hub</string>
-    <string name="section_offline_gemma">Inbuilt Offline AI (Gemma On-Device)</string>
+    <string name="section_offline_gemma">Inbuilt Offline AI (Gemma 4)</string>
     <string name="section_wake_word">\"Hey BM\" Wake-Word Mode</string>
 
     <!-- v2 Upgrades -->

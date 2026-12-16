@@ -88,7 +88,7 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.okhttp)
-  implementation("com.google.mediapipe:tasks-genai:0.10.22")
+  implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
